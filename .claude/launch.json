@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "odyssey", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs"], "port": 3000 },
+    { "name": "odyssey-prod", "runtimeExecutable": "node", "runtimeArgs": ["scripts/dev.mjs", "--prod"], "port": 3000 }
+  ]
+}
