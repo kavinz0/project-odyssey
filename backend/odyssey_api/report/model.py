@@ -66,7 +66,8 @@ def fmt(v, digits=4, unit="") -> str:
         m, e = f"{v:.{digits - 1}e}".split("e")
         s = f"{m} x 10^{int(e)}"
     else:
-        s = f"{v:.{digits}g}" if abs(v) < 1000 else f"{v:,.1f}"
+        whole = len(str(int(abs(v))))
+        s = f"{v:.{digits}g}" if abs(v) < 1000 else f"{v:,.{max(0, digits - whole)}f}"
     return f"{s} {unit}".strip()
 
 
@@ -200,10 +201,10 @@ def build(
             table(
                 ["Constant", "Value"],
                 [
-                    ["Gravitational parameter", f"{MU_EARTH:.9e} m^3/s^2"],
+                    ["Gravitational parameter", fmt(MU_EARTH, 10, "m^3/s^2")],
                     ["Equatorial radius", f"{R_EARTH:,.0f} m"],
-                    ["J2", f"{J2:.8e}"],
-                    ["Earth rotation rate", f"{OMEGA_EARTH:.6e} rad/s"],
+                    ["J2", fmt(J2, 9)],
+                    ["Earth rotation rate", fmt(OMEGA_EARTH, 7, "rad/s")],
                 ],
                 f"Physical constants, set {CONSTANTS_VERSION}",
             ),
@@ -439,7 +440,7 @@ def build(
                         [
                             n,
                             fmt(x, 3, u),
-                            f"{op} {lim:g} {u}",
+                            f"{'at most' if op == '<=' else 'at least'} {lim:g} {u}",
                             "pass" if (x <= lim if op == "<=" else x >= lim) else "FAIL",
                         ]
                         for n, x, op, lim, u in rules
