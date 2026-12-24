@@ -22,9 +22,7 @@ class QpResult:
 
 
 class QpSolver:
-    def __init__(
-        self, P: np.ndarray, A: np.ndarray, sigma: float = 1e-6, rho: float = 0.1, alpha: float = 1.6
-    ):
+    def __init__(self, P: np.ndarray, A: np.ndarray, sigma: float = 1e-6, rho: float = 0.1, alpha: float = 1.6):
         # Scale rows of A to unit length and the cost to unit size; both keep the splitting well conditioned.
         self.row = 1.0 / np.maximum(np.linalg.norm(A, axis=1), 1e-12)
         self.cost = 1.0 / max(1e-12, float(np.max(np.abs(np.diag(P)))))

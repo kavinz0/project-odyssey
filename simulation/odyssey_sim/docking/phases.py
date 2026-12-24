@@ -86,25 +86,19 @@ def evaluate(phase: Phase, s: Signals) -> Transition | None:
     if phase == Phase.INACTIVE:
         if s.objective == "free_drift":
             return None
-        return Transition(
-            Phase.INITIALIZING, "Guidance requested by the scenario; navigation filter starting"
-        )
+        return Transition(Phase.INITIALIZING, "Guidance requested by the scenario; navigation filter starting")
     if not s.state_valid:
         return Transition(Phase.ABORTED, "State estimate is missing or not finite")
     if s.active_violation and s.abort_on_violation:
         return Transition(Phase.ABORTED, s.active_violation)
 
     if s.contact and phase in (Phase.APPROACH, Phase.ALIGNMENT):
-        return Transition(
-            Phase.FAILED, "Contact before docking validation", ["Contact outside the validation phase"]
-        )
+        return Transition(Phase.FAILED, "Contact before docking validation", ["Contact outside the validation phase"])
 
     if phase == Phase.INITIALIZING and s.navigation_ready:
         if s.objective == "station_keeping":
             return Transition(Phase.STATION_KEEPING, "Navigation converged; holding the initial position")
-        return Transition(
-            Phase.RENDEZVOUS, "Navigation converged; rendezvous plan computed from the estimate"
-        )
+        return Transition(Phase.RENDEZVOUS, "Navigation converged; rendezvous plan computed from the estimate")
     if phase == Phase.RENDEZVOUS and s.at_hold_point:
         if s.objective == "rendezvous":
             return Transition(Phase.COMPLETED, "Hold point reached with position and speed inside tolerance")

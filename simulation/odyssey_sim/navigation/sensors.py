@@ -63,9 +63,7 @@ def noise_sigmas(cfg: NavigationConfig, rng_m: float, scale: float) -> np.ndarra
     return np.array([math.hypot(cfg.sigma_range_m, prop) * scale, sa, sa])
 
 
-def measure(
-    cfg: NavigationConfig, rho, rate, gen: np.random.Generator, scale: float = 1.0
-) -> Measurement | None:
+def measure(cfg: NavigationConfig, rho, rate, gen: np.random.Generator, scale: float = 1.0) -> Measurement | None:
     """One sensor sample, or None for a dropout.
 
     The same number of random values is drawn whatever happens, so two runs with one seed see the same noise

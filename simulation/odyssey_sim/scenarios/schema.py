@@ -121,9 +121,7 @@ class NavigationConfig(Model):
     dropout_probability: float = Field(0.02, ge=0, lt=1)
     outlier_probability: float = Field(0.0, ge=0, lt=1)
     outlier_scale: float = Field(20.0, ge=1, le=1000)
-    process_noise: float = Field(
-        3e-5, gt=0, le=1, description="Acceleration noise density, m/s^2 per root Hz"
-    )
+    process_noise: float = Field(3e-5, gt=0, le=1, description="Acceleration noise density, m/s^2 per root Hz")
     gate_probability: float = Field(0.9999, gt=0.5, lt=1)
     initial_sigma_position_m: float = Field(30.0, gt=0)
     initial_sigma_velocity_mps: float = Field(0.1, gt=0)
@@ -132,9 +130,7 @@ class NavigationConfig(Model):
     @model_validator(mode="after")
     def _raw_needs_full_state(self):
         if self.estimator == "raw" and self.sensor == "range_bearing":
-            raise ValueError(
-                "a range and bearing sensor does not measure velocity, so it needs the Kalman filter"
-            )
+            raise ValueError("a range and bearing sensor does not measure velocity, so it needs the Kalman filter")
         return self
 
 
@@ -251,9 +247,7 @@ class Scenario(Model):
         rng = math.dist(self.relative.position_m, (0, 0, 0))
         contact = self.target.port_offset_m + self.chaser.port_offset_m
         if rng < contact:
-            raise ValueError(
-                f"the spacecraft overlap: separation {rng:.1f} m, combined length {contact:.1f} m"
-            )
+            raise ValueError(f"the spacecraft overlap: separation {rng:.1f} m, combined length {contact:.1f} m")
         if self.objective in ("dock", "rendezvous") and self.timing.control_step_s > 5:
             raise ValueError("closed-loop approach needs a control step of 5 s or less")
         if self.objective != "free_drift" and self.navigation.interval_s < self.timing.control_step_s - 1e-9:
@@ -274,14 +268,8 @@ class Scenario(Model):
         c, g = self.constraints, self.guidance
         if self.objective == "dock":
             if self.docking.lateral_tolerance_m < 2 * self.navigation.sigma_position_m:
-                out.append(
-                    "The lateral tolerance is less than twice the position noise, so docking may often fail."
-                )
-            if (
-                not self.docking.min_closing_speed_mps
-                < g.contact_speed_mps
-                < self.docking.max_closing_speed_mps
-            ):
+                out.append("The lateral tolerance is less than twice the position noise, so docking may often fail.")
+            if not self.docking.min_closing_speed_mps < g.contact_speed_mps < self.docking.max_closing_speed_mps:
                 out.append("The commanded contact speed is outside the accepted closing-speed window.")
             if g.contact_speed_mps > c.speed_limit_base_mps:
                 out.append("The commanded contact speed is above the speed limit at the port.")

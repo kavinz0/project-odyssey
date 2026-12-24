@@ -53,9 +53,7 @@ def step(q_bi, omega_b, torque, inertia, dt: float):
         k3 = wdot(w3)
         w4 = tuple(a + h * b for a, b in zip(w, k3, strict=True))
         k4 = wdot(w4)
-        w1 = tuple(
-            a + h / 6 * (p + 2 * q + 2 * r + s) for a, p, q, r, s in zip(w, k1, k2, k3, k4, strict=True)
-        )
+        w1 = tuple(a + h / 6 * (p + 2 * q + 2 * r + s) for a, p, q, r, s in zip(w, k1, k2, k3, k4, strict=True))
         mid = tuple((a + 4 * m + b) / 6 for a, m, b in zip(w, w3, w1, strict=True))
         q_bi = qt.integrate(q_bi, mid, h)
         w = w1

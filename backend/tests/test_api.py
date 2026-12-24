@@ -1,0 +1,221 @@
+import csv
+import io
+import os
+import tempfile
+
+os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from odyssey_api import library
+from odyssey_api.main import app
+from odyssey_sim.engine import binary
+from odyssey_sim.engine.columns import COLUMNS, INDEX
+from odyssey_sim.engine.simulator import Simulator
+from odyssey_sim.scenarios.presets import PRESETS
+from pypdf import PdfReader
+
+SHORT = "guidance-comparison"
+
+
+@pytest.fixture(scope="module")
+def c():
+    with TestClient(app) as client:
+        yield client
+
+
+def config(key=SHORT, **sections):
+    d = PRESETS[key].model_dump(mode="json")
+    for k, v in sections.items():
+        d[k] = {**d[k], **v} if isinstance(v, dict) else v
+    return d
+
+
+def start(c, **kw):
+    r = c.post("/api/runs", json={"config": config(**kw)})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def advance(c, rid, seconds, after=None):
+    r = c.post(f"/api/runs/{rid}/advance", json={"seconds": seconds, "after": after})
+    assert r.status_code == 200, r.text
+    return binary.parse(r.content)
+
+
+def finish(c, rid):
+    for _ in range(20):
+        head, _ = advance(c, rid, 6000)
+        if head["status"]["done"]:
+            return head
+    raise AssertionError("run did not end")
+
+
+def history(c, rid):
+    return binary.parse(c.get(f"/api/runs/{rid}/history").content)
+
+
+def test_segments_equal_one_direct_run(c):
+    rid = start(c)
+    parts = [advance(c, rid, s)[1] for s in (50, 130, 7, 400)]
+    direct = Simulator(PRESETS[SHORT]).advance(587)
+    assert np.array_equal(np.vstack(parts), direct, equal_nan=True)
+    assert np.array_equal(history(c, rid)[1], direct, equal_nan=True)
+
+
+def test_client_behind_gets_stored_rows_first(c):
+    rid = start(c)
+    advance(c, rid, 100)
+    head, rows = advance(c, rid, 100, after=39.0)
+    assert rows[0, 0] == 40.0 and rows[-1, 0] == 99.0 and head["status"]["t"] == 100.0
+
+
+def test_command_rewinds_to_the_playhead_and_is_reproducible(c):
+    rid = start(c)
+    for _ in range(4):
+        advance(c, rid, 100)
+    r = c.post(
+        f"/api/runs/{rid}/command", json={"kind": "set_guidance", "params": {"algorithm": "mpc"}, "t": 230.0}
+    ).json()
+    assert r["truncate_from"] == 230.0 and r["status"]["algorithm"] == "mpc"
+    advance(c, rid, 170)
+    got = history(c, rid)[1]
+    sim = Simulator(PRESETS[SHORT])
+    a = sim.advance(230)
+    sim.command("set_guidance", {"algorithm": "mpc"})
+    assert np.array_equal(got, np.vstack([a, sim.advance(170)]), equal_nan=True)
+
+
+def test_abort_after_the_engine_already_finished(c):
+    rid = start(c)
+    assert finish(c, rid)["status"]["outcome"] == "docked"
+    r = c.post(f"/api/runs/{rid}/command", json={"kind": "abort", "t": 400.0}).json()
+    assert r["status"]["done"] is False and r["run"]["metrics"] is None
+    assert finish(c, rid)["status"]["outcome"] == "aborted"
+    assert c.post(f"/api/runs/{rid}/command", json={"kind": "abort"}).status_code == 409
+
+
+def test_results_csv_and_report(c):
+    rid = start(c)
+    finish(c, rid)
+    run = c.get(f"/api/runs/{rid}").json()
+    h = history(c, rid)[1]
+    assert run["metrics"]["final_separation_m"] == h[-1, INDEX["range"]]
+    rows = list(csv.reader(io.StringIO(c.get(f"/api/runs/{rid}/csv").text)))
+    assert len(rows) == len(h) + 1 and len(rows[0]) == len(COLUMNS)
+    assert float(rows[-1][INDEX["x"]]) == h[-1, INDEX["x"]]
+
+    px = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    body = {"images": [{"src": px, "caption": "View at contact"}], "author": "Test <b>author</b>"}
+    rep = c.post(f"/api/runs/{rid}/report", json=body).json()
+    assert [s["id"] for s in rep["sections"]][0] == "overview" and len(rep["sections"]) == 13
+    pdf = c.post(f"/api/runs/{rid}/report.pdf", json=body)
+    assert pdf.headers["content-type"] == "application/pdf"
+    text = "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf.content)).pages)
+    for want in ("PROJECT ODYSSEY", "Clohessy", "All must pass", "Test <b>author</b>", "Terminal Guidance System", rid):
+        assert want in text, want
+    few = c.post(f"/api/runs/{rid}/report", json={"sections": ["overview", "docking"]}).json()
+    assert [s["id"] for s in few["sections"]] == ["overview", "docking"]
+
+
+@pytest.mark.parametrize("key", list(PRESETS))
+def test_every_preset_produces_a_report(c, key):
+    r = c.post("/api/runs", json={"config": config(key), "source": key})
+    finish(c, r.json()["id"])
+    pdf = c.post(f"/api/runs/{r.json()['id']}/report.pdf", json={})
+    assert pdf.status_code == 200 and len(PdfReader(io.BytesIO(pdf.content)).pages) >= 4
+
+
+def test_report_of_an_unfinished_run(c):
+    rid = start(c)
+    assert c.post(f"/api/runs/{rid}/report.pdf", json={}).status_code == 200
+    advance(c, rid, 60)
+    assert c.post(f"/api/runs/{rid}/report.pdf", json={}).status_code == 200
+
+
+def test_scenarios_and_validation(c):
+    r = c.post("/api/scenarios", json=config(name="Mine")).json()
+    assert c.get(f"/api/scenarios/{r['id']}").json()["config"]["name"] == "Mine"
+    c.put(f"/api/scenarios/{r['id']}", json=config(name="Changed"))
+    assert "Changed" in [s["name"] for s in c.get("/api/scenarios").json()]
+    assert c.delete(f"/api/scenarios/{r['id']}").status_code == 204
+    assert c.get(f"/api/scenarios/{r['id']}").status_code == 404
+    bad = c.post("/api/scenarios/validate", json=config(guidance={"hold_distance_m": 10})).json()
+    assert not bad["valid"] and bad["problems"][0]["path"] == "guidance"
+    assert "alignment hold" in bad["problems"][0]["message"]
+    assert c.post("/api/scenarios", json={"name": ""}).status_code == 422
+
+
+def test_preview_matches_format(c):
+    head, rows = binary.parse(c.post("/api/scenarios/preview", json=config("full-mission")).content)
+    assert rows[0, INDEX["x"]] == pytest.approx(-300) and head["meta"]["period"] == pytest.approx(rows[-1, 0], rel=0.01)
+
+
+def test_workspaces_are_separate(c):
+    rid = start(c)
+    other = {"X-Odyssey-Workspace": "a" * 32}
+    assert c.get(f"/api/runs/{rid}", headers=other).status_code == 404
+    assert c.delete(f"/api/runs/{rid}", headers=other).status_code == 404
+    assert c.get("/api/runs", headers=other).json() == []
+    assert c.get("/api/runs", headers={"X-Odyssey-Workspace": "../etc"}).status_code == 400
+
+
+def test_experiment_is_aggregated_from_real_cases(c):
+    e = c.post("/api/experiments", json={"config": config(), "algorithms": ["lqr", "proportional"], "seeds": 3}).json()
+    assert len(e["plan"]) == 6 and e["groups"][0]["runs"] == 0
+    for i in range(6):
+        assert c.post(f"/api/experiments/{e['id']}/cases/{i}").status_code == 200
+    e = c.get(f"/api/experiments/{e['id']}").json()
+    g = {x["algorithm"]: x for x in e["groups"]}
+    assert g["lqr"]["runs"] == 3 and g["lqr"]["stats"]["rms_tracking_error_m"]["n"] == 3
+    assert (
+        g["lqr"]["stats"]["rms_tracking_error_m"]["mean"] < g["proportional"]["stats"]["rms_tracking_error_m"]["mean"]
+    )
+    assert c.post(f"/api/experiments/{e['id']}/cases/99").status_code == 404
+
+
+def test_orbital_tools(c):
+    r = c.post("/api/orbital/propagate", json={"integrator": "rk4", "step_s": 10, "orbits": 2}).json()
+    assert max(r["series"]["kepler_error"]) < 1 and max(map(abs, r["series"]["energy_error"])) < 1e-8
+    s = c.post(
+        "/api/orbital/convert", json={"orbit": {"altitude_m": 420000, "inclination_deg": 0, "eccentricity": 0}}
+    ).json()
+    assert s["elements"]["raan"] is None and s["elements"]["kind"] == "circular equatorial"
+    back = c.post("/api/orbital/convert", json=s["eci"]).json()
+    assert back["elements"]["a"] == pytest.approx(s["elements"]["a"])
+    assert (
+        c.post("/api/orbital/convert", json={"position_m": [7e6, 0, 0], "velocity_mps": [1, 0, 0]}).status_code == 422
+    )
+    assert c.post("/api/orbital/convert", json={}).status_code == 422
+
+
+def test_overview_counts_only_real_runs(c):
+    ws = {"X-Odyssey-Workspace": "b" * 32}
+    assert c.get("/api/overview", headers=ws).json()["stats"] == {
+        "total_runs": 0, "finished": 0, "docked": 0, "failed": 0, "mean_duration_s": None, "scenarios": 0,
+    }  # fmt: skip
+    c.post("/api/runs", json={"config": config()}, headers=ws)
+    o = c.get("/api/overview", headers=ws).json()
+    assert o["stats"]["total_runs"] == 1 and o["activity"][0]["kind"] == "run_started"
+
+
+def test_self_checks_pass_and_library_is_complete(c):
+    v = c.get("/api/validation").json()
+    assert v["ok"], v["checks"]
+    for e in library.entries().values():
+        assert e["doi"] and e["title"] and e["authors"] and e["year"]
+        assert library.full(e["key"])
+
+
+def test_delete_run_removes_history(c):
+    rid = start(c)
+    advance(c, rid, 50)
+    assert c.delete(f"/api/runs/{rid}").status_code == 204
+    assert c.get(f"/api/runs/{rid}/history").status_code == 404
+
+
+def test_bad_images_and_large_bodies(c):
+    rid = start(c)
+    r = c.post(f"/api/runs/{rid}/report.pdf", json={"images": [{"src": "file:///etc/passwd"}]})
+    assert r.status_code == 422

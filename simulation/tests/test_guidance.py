@@ -16,9 +16,7 @@ def test_qp_matches_bounded_least_squares():
     gen = np.random.default_rng(2)
     M, b = gen.normal(size=(30, 12)), gen.normal(size=30) * 3
     want = lsq_linear(M, b, (-0.2, 0.3), tol=1e-12).x
-    got = QpSolver(M.T @ M, np.eye(12)).solve(
-        -M.T @ b, np.full(12, -0.2), np.full(12, 0.3), eps=1e-8, max_iter=5000
-    )
+    got = QpSolver(M.T @ M, np.eye(12)).solve(-M.T @ b, np.full(12, -0.2), np.full(12, 0.3), eps=1e-8, max_iter=5000)
     assert got.converged and np.allclose(got.x, want, atol=1e-5)
 
 

@@ -128,9 +128,7 @@ def dopri54(
     raise RuntimeError("adaptive integrator exceeded its step limit")
 
 
-def advance(
-    method: str, acc: Accel, y: State, u: Vec3, dt: float, max_step: float, rtol: float = 1e-10
-) -> State:
+def advance(method: str, acc: Accel, y: State, u: Vec3, dt: float, max_step: float, rtol: float = 1e-10) -> State:
     """Advance by dt. Fixed-step methods use the fewest equal substeps not longer than max_step."""
     if method == "dopri54":
         return dopri54(acc, y, u, dt, rtol=rtol, h0=max_step)[0]

@@ -207,9 +207,7 @@ def test_dopri_error_follows_tolerance():
     ref = kepler.propagate(r, v, 11000)[0]
     errs = []
     for tol in (1e-6, 1e-9, 1e-12):
-        y, _, _ = integ.dopri54(
-            ForceModel().acceleration, pack(r, v), (0, 0, 0), 11000, rtol=tol, atol=tol * 1e4
-        )
+        y, _, _ = integ.dopri54(ForceModel().acceleration, pack(r, v), (0, 0, 0), 11000, rtol=tol, atol=tol * 1e4)
         errs.append(np.linalg.norm(np.array(y[:3]) - ref))
     assert errs[0] > errs[1] > errs[2] and errs[2] < 0.1
 

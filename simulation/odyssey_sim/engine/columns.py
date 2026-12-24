@@ -36,3 +36,20 @@ COLUMNS: tuple[str, ...] = (
 
 INDEX = {name: i for i, name in enumerate(COLUMNS)}
 WIDTH = len(COLUMNS)
+
+UNITS: dict[str, str] = {
+    **dict.fromkeys(("trx", "try", "trz", "crx", "cry", "crz", "x", "y", "z", "ex", "ey", "ez"), "m"),
+    **dict.fromkeys(("sx", "sy", "sz", "mx", "my", "mz", "rx", "ry", "rz", "gap", "lateral", "range"), "m"),
+    **dict.fromkeys(("talt", "calt", "cwpx", "cwpy", "cwpz", "nav3s"), "m"),
+    **dict.fromkeys(("tvx", "tvy", "tvz", "cvx", "cvy", "cvz", "vx", "vy", "vz", "evx", "evy", "evz"), "m/s"),
+    **dict.fromkeys(("svx", "svy", "svz", "rvx", "rvy", "rvz", "dv", "closing", "latspeed", "rrate"), "m/s"),
+    **dict.fromkeys(("ax", "ay", "az"), "m/s^2"),
+    **dict.fromkeys(("pxy", "pxz", "pyz"), "m^2"),
+    **dict.fromkeys(("cwx", "cwy", "cwz"), "rad/s"),
+    **dict.fromkeys(("orient", "roll"), "deg"),
+    **dict.fromkeys(("tenergy", "cenergy"), "J/kg"),
+    "t": "s",
+    "mass": "kg",
+    "angrate": "deg/s",
+    "tmomentum": "m^2/s",
+}

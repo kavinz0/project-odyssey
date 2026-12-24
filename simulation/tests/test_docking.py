@@ -42,13 +42,9 @@ def test_offsets_and_speeds_are_measured_at_the_ports():
 
 def test_orientation_and_roll_are_separated():
     g = mated(tilt=(7, 0, 0))
-    assert math.degrees(abs(g.roll_error)) == pytest.approx(7) and g.orientation_error == pytest.approx(
-        0, abs=1e-6
-    )
+    assert math.degrees(abs(g.roll_error)) == pytest.approx(7) and g.orientation_error == pytest.approx(0, abs=1e-6)
     g = mated(tilt=(0, 0, 4))
-    assert math.degrees(g.orientation_error) == pytest.approx(4) and g.roll_error == pytest.approx(
-        0, abs=1e-9
-    )
+    assert math.degrees(g.orientation_error) == pytest.approx(4) and g.roll_error == pytest.approx(0, abs=1e-9)
 
 
 def test_gap_rate_matches_finite_difference_with_a_rotating_target():

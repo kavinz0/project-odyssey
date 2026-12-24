@@ -42,9 +42,9 @@ addopts = "-q --import-mode=importlib -n 4"
 markers = ["slow: full closed-loop missions"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "NPY"]
-ignore = ["E741", "B008"]
+ignore = ["E501", "E741", "B008", "B023"]

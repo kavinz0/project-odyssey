@@ -79,9 +79,7 @@ def speed_limit(sc: Scenario, gap: float) -> float:
     return c.speed_limit_base_mps + c.speed_limit_slope * max(0.0, gap)
 
 
-def evaluate(
-    sc: Scenario, phase: Phase, rng: float, g: PortGeometry, nav_3sigma: float, separation_ratio: float
-):
+def evaluate(sc: Scenario, phase: Phase, rng: float, g: PortGeometry, nav_3sigma: float, separation_ratio: float):
     """All checks in the order of NAMES."""
     c = sc.constraints
     near = phase in (Phase.APPROACH, Phase.ALIGNMENT, Phase.VALIDATION)

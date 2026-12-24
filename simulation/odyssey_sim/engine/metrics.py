@@ -78,9 +78,7 @@ def summarize(
     for seg in np.split(np.arange(len(t)), edges):
         end = t[seg[-1] + 1] if seg[-1] + 1 < len(t) else t[-1]
         p = Phase(int(phase[seg[0]]))
-        phases.append(
-            {"phase": int(p), "label": PHASE_LABELS[p], "start": float(t[seg[0]]), "end": float(end)}
-        )
+        phases.append({"phase": int(p), "label": PHASE_LABELS[p], "start": float(t[seg[0]]), "end": float(end)})
 
     violations = {LABELS[n]: 0 for n in NAMES}
     for ev in events:

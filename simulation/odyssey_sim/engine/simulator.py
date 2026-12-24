@@ -69,9 +69,7 @@ class Simulator:
         self.chaser = tuple(float(c) for c in (*rc, *vc))
 
         ep = sc.epoch
-        self.jd0 = fr.julian_date(
-            ep.year, ep.month, ep.day, ep.hour, ep.minute, ep.second + ep.microsecond / 1e6
-        )
+        self.jd0 = fr.julian_date(ep.year, ep.month, ep.day, ep.hour, ep.minute, ep.second + ep.microsecond / 1e6)
         self.sun = fr.sun_direction_eci(self.jd0)
         self.theta0 = fr.earth_rotation_angle(self.jd0)
 
@@ -108,9 +106,7 @@ class Simulator:
         # attitude
         self.u0 = APPROACH_DIRECTIONS[sc.target.approach_axis]
         self.q_target_nominal = geometry.nominal_target_attitude(self.u0)
-        self.att_know = [
-            math.radians(sc.navigation.attitude_sigma_deg) * float(c) for c in rng_init.standard_normal(3)
-        ]
+        self.att_know = [math.radians(sc.navigation.attitude_sigma_deg) * float(c) for c in rng_init.standard_normal(3)]
         c_li = fr.lvlh_from_eci(self.target[:3], self.target[3:])
         q_li = qt.from_matrix(c_li.T)  # LVLH to ECI
         rho0, rate0 = np.array(sc.relative.position_m, float), np.array(sc.relative.velocity_mps, float)
@@ -238,12 +234,8 @@ class Simulator:
         self.phase = tr.to
         self.phase_since = self.t
         self.hold_count = self.align_count = 0.0
-        sev = {Phase.ABORTED: "warning", Phase.FAILED: "critical", Phase.COMPLETED: "success"}.get(
-            tr.to, "info"
-        )
-        self._event(
-            "phase", ph.LABELS[tr.to], tr.reason + ("" if not tr.failed else ": " + "; ".join(tr.failed)), sev
-        )
+        sev = {Phase.ABORTED: "warning", Phase.FAILED: "critical", Phase.COMPLETED: "success"}.get(tr.to, "info")
+        self._event("phase", ph.LABELS[tr.to], tr.reason + ("" if not tr.failed else ": " + "; ".join(tr.failed)), sev)
         if tr.to == Phase.RENDEZVOUS:
             if g.rendezvous_mode == "straight_line":
                 self.ref.line(x[:3], self.hold_point, g.max_approach_speed_mps)
@@ -265,9 +257,7 @@ class Simulator:
                     f"{p.transfer_time / 60:.1f} min, planned delta-v {p.total_dv:.3f} m/s, closest approach {p.min_range:.0f} m",
                 )
                 if not p.satisfied:
-                    self._event(
-                        "plan", "No transfer in the window respects the keep-out sphere", "", "warning"
-                    )
+                    self._event("plan", "No transfer in the window respects the keep-out sphere", "", "warning")
         elif tr.to == Phase.STATION_KEEPING:
             self.ref.hold(self.sc.relative.position_m)
         elif tr.to == Phase.APPROACH:
@@ -280,9 +270,7 @@ class Simulator:
             self.abort_time = self.t
             self.ref.mode = "none"
         elif tr.to == Phase.COMPLETED:
-            self._finish(
-                "docked" if self.sc.objective == "dock" else "rendezvous_achieved", [tr.reason], "success"
-            )
+            self._finish("docked" if self.sc.objective == "dock" else "rendezvous_achieved", [tr.reason], "success")
         elif tr.to == Phase.FAILED:
             self._finish("docking_failed", tr.failed or [tr.reason], "critical")
 
@@ -397,8 +385,7 @@ class Simulator:
         phi = math.exp(-dt / ATTITUDE_KNOWLEDGE_TAU)
         wn = self.rng_attitude.standard_normal(3)
         self.att_know = [
-            phi * e + math.sqrt(1 - phi * phi) * a_know * float(w)
-            for e, w in zip(self.att_know, wn, strict=True)
+            phi * e + math.sqrt(1 - phi * phi) * a_know * float(w) for e, w in zip(self.att_know, wn, strict=True)
         ]
         P = self.filter.P
         nav3 = 3 * math.sqrt(max(0.0, float(np.linalg.eigvalsh(P[:3, :3])[-1])))
@@ -458,9 +445,7 @@ class Simulator:
         # 6. record
         row = None
         if self.k % sc.timing.record_every == 0 or self.done:
-            row = self._record(
-                t, rho, rate, g, meas, a_true, qt.multiply(q_li, qt_l), rng, rmag, nav3, checks, guided
-            )
+            row = self._record(t, rho, rate, g, meas, a_true, qt.multiply(q_li, qt_l), rng, rmag, nav3, checks, guided)
 
         # 7. propagate
         if self.done:
@@ -499,9 +484,7 @@ class Simulator:
             sc.chaser.max_torque_nm,
             math.radians(sc.chaser.max_slew_rate_dps),
         )
-        self.q_chaser, self.w_chaser = rigid_body.step(
-            self.q_chaser, self.w_chaser, torque, sc.chaser.inertia_kgm2, h
-        )
+        self.q_chaser, self.w_chaser = rigid_body.step(self.q_chaser, self.w_chaser, torque, sc.chaser.inertia_kgm2, h)
 
         if h == dt:
             self.k += 1
@@ -652,9 +635,7 @@ class Simulator:
         return s
 
 
-def contact_conditions(
-    sc: Scenario, g: geometry.PortGeometry, nav3: float
-) -> tuple[tuple[str, bool, str], ...]:
+def contact_conditions(sc: Scenario, g: geometry.PortGeometry, nav3: float) -> tuple[tuple[str, bool, str], ...]:
     """Docking validation rules, evaluated once at contact. All must pass."""
     d = sc.docking
     orient, roll, w = (

@@ -20,9 +20,7 @@ def linear_case(cfg, seed, steps=400, q=3e-4, mismatch=1.0):
     gen = np.random.default_rng(seed)
     P0 = np.diag([9.0] * 3 + [0.01] * 3)
     x = X0.copy()
-    f = kalman.RelativeKalmanFilter(
-        N, x + np.sqrt(np.diag(P0)) * gen.standard_normal(6), P0, q * mismatch, 0.999999
-    )
+    f = kalman.RelativeKalmanFilter(N, x + np.sqrt(np.diag(P0)) * gen.standard_normal(6), P0, q * mismatch, 0.999999)
     phi, Lq = cw.stm(N, 1.0), np.linalg.cholesky(kalman.process_noise(q, 1.0))
     out = []
     for _ in range(steps):
@@ -44,9 +42,7 @@ def test_process_noise_matches_numerical_integral():
 
 def test_jacobian_matches_finite_difference():
     p = np.array([-30.0, -410.0, 55.0])
-    J = np.column_stack(
-        [(sensors.spherical(p + d) - sensors.spherical(p - d)) / 2e-4 for d in 1e-4 * np.eye(3)]
-    )
+    J = np.column_stack([(sensors.spherical(p + d) - sensors.spherical(p - d)) / 2e-4 for d in 1e-4 * np.eye(3)])
     assert np.allclose(sensors.spherical_jacobian(p), J, atol=1e-7)
     assert np.allclose(sensors.cartesian(sensors.spherical(p)), p)
     with pytest.raises(ValueError):
@@ -62,9 +58,7 @@ def test_noise_free_measurements_converge_to_truth():
 @pytest.mark.parametrize("sensor,dof", [("relative_state", 6), ("range_bearing", 3)])
 def test_filter_is_statistically_consistent(sensor, dof):
     """With matched noise the mean NEES is 6 and the mean NIS equals the measurement dimension."""
-    cfg = nav(
-        sensor=sensor, sigma_position_m=0.5, sigma_velocity_mps=0.02, sigma_range_m=0.5, sigma_angle_deg=0.1
-    )
+    cfg = nav(sensor=sensor, sigma_position_m=0.5, sigma_velocity_mps=0.02, sigma_range_m=0.5, sigma_angle_deg=0.1)
     # Errors stay correlated for about a minute, so only the last sample of each run counts as independent.
     last = np.array([linear_case(cfg, s, steps=151)[-1] for s in range(400)])
     assert last[:, 0].mean() == pytest.approx(6, abs=3 * math.sqrt(12 / 400))
