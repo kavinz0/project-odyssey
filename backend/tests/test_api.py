@@ -8,13 +8,14 @@ os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from odyssey_api import library, runs
+from odyssey_api import db, library, runs
 from odyssey_api.main import app
 from odyssey_sim.engine import binary
 from odyssey_sim.engine.columns import COLUMNS, INDEX
 from odyssey_sim.engine.simulator import Simulator
 from odyssey_sim.scenarios.presets import PRESETS
 from pypdf import PdfReader
+from sqlalchemy import event
 
 SHORT = "guidance-comparison"
 
@@ -277,3 +278,50 @@ def test_unknown_runs_leave_no_trace(c):
     for i in range(300):
         assert c.post(f"/api/runs/{i:032x}/advance", json={}).status_code == 404
     assert len(runs._locks) == before
+
+
+def test_changes_are_committed_before_the_response(c):
+    """Otherwise a client that reloads a list right after a change can still see the old state."""
+    log = []
+
+    async def spy(scope, receive, send):
+        async def watched(message):
+            if message["type"] == "http.response.start":
+                log.append("response")
+            await send(message)
+
+        await app(scope, receive, watched)
+
+    def committed(_):
+        log.append("commit")
+
+    event.listen(db.engine, "commit", committed)
+    try:
+        client = TestClient(spy)  # without the lifespan: the module fixture has started the application
+        sid = client.post("/api/scenarios", json=config()).json()["id"]
+        assert log == ["commit", "response"]
+        log.clear()
+        assert client.delete(f"/api/scenarios/{sid}").status_code == 204
+        assert log == ["commit", "response"]
+    finally:
+        event.remove(db.engine, "commit", committed)
+
+
+def test_two_processes_on_one_run_give_a_conflict(c, monkeypatch):
+    """The lock works inside one process. Between processes the segment key decides, and the loser is told to retry."""
+    rid = start(c)
+    real = runs.simulator_at_end
+
+    def slow(s, run):
+        sim, idx = real(s, run)
+        monkeypatch.setattr(runs, "simulator_at_end", real)
+        with db.Session() as other, other.begin():  # the other process stores the same segment first
+            runs.advance(other, other.get(db.RunRow, rid), 50)
+        return sim, idx
+
+    monkeypatch.setattr(runs, "simulator_at_end", slow)
+    r = c.post(f"/api/runs/{rid}/advance", json={"seconds": 50, "after": None})
+    assert r.status_code == 409, r.text
+    advance(c, rid, 50)
+    _, h = history(c, rid)
+    assert np.array_equal(h[:, 0], np.arange(100))

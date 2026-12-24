@@ -30,6 +30,7 @@ from odyssey_sim.scenarios.presets import PRESETS
 from odyssey_sim.scenarios.schema import Algorithm, Scenario
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 
 from . import db, library, orbital, runs, validation
 from .db import ActivityRow, CaseRow, ExperimentRow, RunRow, ScenarioRow
@@ -138,6 +139,12 @@ async def conflict(_: Request, e: runs.Conflict):
     return JSONResponse({"detail": str(e)}, status_code=409)
 
 
+@app.exception_handler(IntegrityError)
+async def concurrent_change(_: Request, e: IntegrityError):
+    # The lock per run works inside one process. Between processes the primary keys decide.
+    return JSONResponse({"detail": "Another request changed this at the same moment. Try again."}, status_code=409)
+
+
 def session() -> Iterator:
     with db.Session() as s, s.begin():
         yield s
@@ -150,7 +157,9 @@ def workspace(x_odyssey_workspace: Annotated[str, Header()] = "local") -> str:
     return x_odyssey_workspace
 
 
-S = Annotated[object, Depends(session)]
+# Function scope: the transaction is committed before the response is sent. The default scope commits afterwards, so a client
+# could be told "saved" too early, or load a list that does not contain its change yet.
+S = Annotated[object, Depends(session, scope="function")]
 W = Annotated[str, Depends(workspace)]
 
 
