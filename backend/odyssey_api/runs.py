@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import threading
 import time
-from collections import defaultdict
 
 import numpy as np
 from odyssey_sim import MODEL_VERSION
@@ -20,7 +19,8 @@ from .db import ActivityRow, RunRow, SegmentRow, now
 MAX_STEPS_PER_CALL = 6000
 
 # One request at a time may move a run forward. On several hosts the segment primary key is the backstop.
-_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+# A fixed number of locks is shared by all runs, so requests for unknown ids cannot fill the memory.
+_locks = [threading.Lock() for _ in range(256)]
 
 
 class Conflict(Exception):
@@ -28,7 +28,7 @@ class Conflict(Exception):
 
 
 def lock(run_id: str) -> threading.Lock:
-    return _locks[run_id]
+    return _locks[hash(run_id) % len(_locks)]
 
 
 def log(s, workspace: str, kind: str, text: str, link: str = "") -> None:

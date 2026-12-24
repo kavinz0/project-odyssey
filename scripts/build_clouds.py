@@ -60,5 +60,7 @@ img = Image.fromarray((np.clip(c, 0, 1) ** 0.85 * 255).astype(np.uint8))
 print("mean opacity", round(float(c.mean()), 3))
 for name, width, q in (("8k", 8192, 72), ("4k", 4096, 80), ("2k", 2048, 82)):
     out = ROOT / f"frontend/public/textures/earth-clouds-{name}.webp"
-    (img if width == w else img.resize((width, width // 2), Image.LANCZOS)).convert("RGB").save(out, quality=q, method=5)
+    (img if width == w else img.resize((width, width // 2), Image.LANCZOS)).convert("RGB").save(
+        out, quality=q, method=5
+    )
     print(out.name, out.stat().st_size // 1024, "kB")

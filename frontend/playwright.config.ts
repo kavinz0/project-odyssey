@@ -48,7 +48,7 @@ export default defineConfig({
       env: { DATABASE_URL: `sqlite:///${db}` },
     },
     {
-      command: `npx next build && npx next start --port ${WEB}`,
+      command: `npx next build && npx next start --hostname 127.0.0.1 --port ${WEB}`,
       url: `http://localhost:${WEB}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,

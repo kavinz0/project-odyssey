@@ -8,7 +8,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from odyssey_api import library
+from odyssey_api import library, runs
 from odyssey_api.main import app
 from odyssey_sim.engine import binary
 from odyssey_sim.engine.columns import COLUMNS, INDEX
@@ -238,3 +238,42 @@ def test_bad_images_and_large_bodies(c):
     rid = start(c)
     r = c.post(f"/api/runs/{rid}/report.pdf", json={"images": [{"src": "file:///etc/passwd"}]})
     assert r.status_code == 422
+    broken = {"images": [{"src": "data:image/png;base64,AAAA"}]}
+    assert c.post(f"/api/runs/{rid}/report.pdf", json=broken).status_code == 422
+    # Without a length header the size is only known while reading.
+    big = (b" " * 1_000_000 for _ in range(14))
+    r = c.post("/api/scenarios/validate", content=big, headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+@pytest.mark.parametrize(
+    ("section", "values"),
+    [
+        ("relative", {"position_m": [1e300, 0, 0]}),
+        ("relative", {"velocity_mps": [0, -1e300, 0]}),
+        ("target", {"attitude_offset_deg": [1e300, 0, 0]}),
+        ("target", {"residual_rate_dps": [0, 0, 1e300]}),
+        ("chaser", {"initial_attitude_error_deg": [0, 1e300, 0]}),
+        ("chaser", {"inertia_kgm2": [0, 1, 1]}),
+        ("chaser", {"mass_kg": 1e300}),
+    ],
+)
+def test_extreme_values_are_refused_with_a_reason(c, section, values):
+    r = c.post("/api/runs", json={"config": config(**{section: values})})
+    assert r.status_code == 422
+    assert r.json()["problems"][0]["path"].startswith(f"config.{section}")
+
+
+def test_overflow_is_reported_not_raised(c):
+    d = config()
+    d["guidance"]["algorithm"] = "lqr"
+    d["guidance"]["lqr"]["position_scale_m"] = 1e200
+    r = c.post("/api/runs", json={"config": d})
+    assert r.status_code == 422 and r.json()["detail"]
+
+
+def test_unknown_runs_leave_no_trace(c):
+    before = len(runs._locks)
+    for i in range(300):
+        assert c.post(f"/api/runs/{i:032x}/advance", json={}).status_code == 404
+    assert len(runs._locks) == before

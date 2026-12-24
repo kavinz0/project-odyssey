@@ -13,6 +13,7 @@ from typing import Annotated, Literal
 
 import numpy as np
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -64,26 +65,72 @@ app.add_middleware(
 MAX_BODY = 12_000_000
 
 
-@app.middleware("http")
-async def limit_body(request: Request, call_next):
-    if int(request.headers.get("content-length") or 0) > MAX_BODY:
-        return JSONResponse({"detail": "Request is too large."}, status_code=413)
-    return await call_next(request)
+class LimitBody:
+    """Refuses large requests. Counts the bytes that arrive, because the length header is optional."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        refuse = JSONResponse({"detail": "Request is too large."}, status_code=413)
+        length = dict(scope["headers"]).get(b"content-length", b"0")
+        if not length.isdigit() or int(length) > MAX_BODY:
+            return await refuse(scope, receive, send)
+        parts, size, more = [], 0, True
+        while more:
+            m = await receive()
+            if m["type"] != "http.request":
+                return None  # the client has gone
+            parts.append(m.get("body", b""))
+            size += len(parts[-1])
+            if size > MAX_BODY:
+                return await refuse(scope, receive, send)
+            more = m.get("more_body", False)
+        body, sent = b"".join(parts), False
+
+        async def replay():
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        return await self.app(scope, replay, send)
 
 
-def problems(e: ValidationError) -> list[dict]:
+app.add_middleware(LimitBody)
+
+
+def problems(errors) -> list[dict]:
     out = []
-    for x in e.errors(include_url=False, include_context=False, include_input=False):
+    for x in errors:
         loc = [str(p) for p in x["loc"] if p not in ("body",)]
         out.append({"path": ".".join(loc), "message": x["msg"].removeprefix("Value error, ")})
     return out
 
 
+def invalid(found: list[dict]) -> JSONResponse:
+    return JSONResponse({"detail": "The input is not valid.", "problems": found}, status_code=422)
+
+
+@app.exception_handler(RequestValidationError)
+async def request_error(_: Request, e: RequestValidationError):
+    return invalid(problems(e.errors()))
+
+
 @app.exception_handler(ValueError)
 async def value_error(_: Request, e: ValueError):
     if isinstance(e, ValidationError):
-        return JSONResponse({"detail": "The input is not valid.", "problems": problems(e)}, status_code=422)
+        return invalid(problems(e.errors(include_url=False, include_context=False, include_input=False)))
     return JSONResponse({"detail": str(e)}, status_code=422)
+
+
+@app.exception_handler(ArithmeticError)
+async def overflow(_: Request, e: ArithmeticError):
+    detail = "The calculation left the range of numbers. Check the scenario for extreme values."
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 @app.exception_handler(runs.Conflict)
@@ -164,7 +211,7 @@ def validate(config: Annotated[dict, Body()]):
     try:
         sc = Scenario.model_validate(config)
     except ValidationError as e:
-        return {"valid": False, "problems": problems(e), "advisories": []}
+        return {"valid": False, "problems": problems(e.errors(include_url=False)), "advisories": []}
     return {"valid": True, "problems": [], "advisories": sc.advisories(), "config": sc.model_dump(mode="json")}
 
 

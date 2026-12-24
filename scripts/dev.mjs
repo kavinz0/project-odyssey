@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const prod = process.argv.includes("--prod");
 const web = process.env.PORT ?? "3000";
 const api = process.env.API_PORT ?? "8000";
+// Only this computer can open the application, unless HOST says otherwise (0.0.0.0 opens it to the local network).
+const host = process.env.HOST ?? "127.0.0.1";
 
 if (!existsSync(join(root, "frontend/node_modules"))) {
   console.error("Run `npm install` in frontend/ first.");
@@ -22,7 +24,7 @@ if (!existsSync(join(root, "frontend/node_modules"))) {
 const keep = ["--timeout-keep-alive", "75"];
 const children = [
   ["api", "uv", ["run", "uvicorn", "odyssey_api.main:app", "--port", api, ...keep, ...(prod ? [] : ["--reload", "--reload-dir", "backend", "--reload-dir", "simulation"])], root],
-  ["web", "npx", ["next", prod ? "start" : "dev", "--port", web], join(root, "frontend")],
+  ["web", "npx", ["next", prod ? "start" : "dev", "--hostname", host, "--port", web], join(root, "frontend")],
 ].map(([name, cmd, args, cwd]) => {
   const p = spawn(cmd, args, { cwd, env: { ...process.env, ODYSSEY_API_URL: process.env.ODYSSEY_API_URL ?? `http://127.0.0.1:${api}` } });
   const print = (d) => String(d).split("\n").filter(Boolean).forEach((l) => console.log(`[${name}] ${l}`));

@@ -39,7 +39,15 @@ def main() -> None:
         r, v = elements.to_state(*el)
         r1, v1 = kepler.propagate(r, v, 4321.0)
         orbits.append(
-            {"elements": el, "r": fl(r), "v": fl(v), "back": elements.from_state(r, v).as_dict(), "dt": 4321.0, "r1": fl(r1), "v1": fl(v1)}
+            {
+                "elements": el,
+                "r": fl(r),
+                "v": fl(v),
+                "back": elements.from_state(r, v).as_dict(),
+                "dt": 4321.0,
+                "r1": fl(r1),
+                "v1": fl(v1),
+            }
         )
 
     relative = []
@@ -54,7 +62,16 @@ def main() -> None:
     for _ in range(4):
         state = np.concatenate([rng.normal(0, 600, 3), rng.normal(0, 0.8, 3)])
         distance, dt = closest_approach(n, state, 4000.0, samples=2000)
-        coast.append({"state": fl(state), "t": 900.0, "at": fl(cw.propagate(n, state, 900.0)), "horizon": 4000.0, "distance": distance, "dt": dt})
+        coast.append(
+            {
+                "state": fl(state),
+                "t": 900.0,
+                "at": fl(cw.propagate(n, state, 900.0)),
+                "horizon": 4000.0,
+                "distance": distance,
+                "dt": dt,
+            }
+        )
 
     ports = []
     for _ in range(4):

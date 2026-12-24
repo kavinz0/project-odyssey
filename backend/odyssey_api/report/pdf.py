@@ -272,7 +272,14 @@ def decode_image(src: str) -> bytes:
     head, _, data = src.partition(",")
     if head not in ("data:image/png;base64", "data:image/jpeg;base64"):
         raise ValueError("images must be PNG or JPEG data URLs")
-    return base64.b64decode(data, validate=True)
+    raw = base64.b64decode(data, validate=True)
+    try:
+        w, h = ImageReader(io.BytesIO(raw)).getSize()
+    except Exception as e:  # the reader raises many types for damaged files
+        raise ValueError("an image could not be read") from e
+    if not 0 < w * h <= 40_000_000:
+        raise ValueError("images may have at most 40 million pixels")
+    return raw
 
 
 class Doc(BaseDocTemplate):

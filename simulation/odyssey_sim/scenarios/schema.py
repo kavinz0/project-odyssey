@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -16,6 +16,11 @@ from .. import MODEL_VERSION
 from ..constants import MU_EARTH, R_EARTH
 
 Vec3 = tuple[float, float, float]
+Metres = Annotated[float, Field(ge=-1e6, le=1e6)]
+MetresPerSecond = Annotated[float, Field(ge=-1000, le=1000)]
+Degrees = Annotated[float, Field(ge=-360, le=360)]
+DegreesPerSecond = Annotated[float, Field(ge=-20, le=20)]
+Inertia = Annotated[float, Field(gt=0, le=1e9)]
 Objective = Literal["free_drift", "station_keeping", "rendezvous", "dock"]
 Algorithm = Literal["proportional", "pid", "lqr", "cw_targeting", "mpc"]
 ApproachAxis = Literal["v_bar_behind", "v_bar_ahead", "r_bar_below", "r_bar_above"]
@@ -68,28 +73,28 @@ class OrbitConfig(Model):
 class RelativeConfig(Model):
     """Initial chaser state relative to the target, in LVLH (radial, along-track, cross-track)."""
 
-    position_m: Vec3 = (-300.0, -2500.0, 40.0)
-    velocity_mps: Vec3 = (0.0, 0.0, 0.0)
+    position_m: tuple[Metres, Metres, Metres] = (-300.0, -2500.0, 40.0)
+    velocity_mps: tuple[MetresPerSecond, MetresPerSecond, MetresPerSecond] = (0.0, 0.0, 0.0)
 
 
 class TargetConfig(Model):
-    mass_kg: float = Field(42_000, gt=0)
+    mass_kg: float = Field(42_000, gt=0, le=1e7)
     port_offset_m: float = Field(6.7, gt=0, le=100, description="Centre of mass to docking port plane")
     approach_axis: ApproachAxis = "v_bar_behind"
-    attitude_offset_deg: Vec3 = (0.0, 0.0, 0.0)
-    residual_rate_dps: Vec3 = (0.0, 0.0, 0.0)
+    attitude_offset_deg: tuple[Degrees, Degrees, Degrees] = (0.0, 0.0, 0.0)
+    residual_rate_dps: tuple[DegreesPerSecond, DegreesPerSecond, DegreesPerSecond] = (0.0, 0.0, 0.0)
     ballistic_m2_per_kg: float = Field(0.006, ge=0, le=1)
 
 
 class ChaserConfig(Model):
-    mass_kg: float = Field(6_500, gt=0)
-    inertia_kgm2: Vec3 = (9_000.0, 13_500.0, 13_500.0)
+    mass_kg: float = Field(6_500, gt=0, le=1e7)
+    inertia_kgm2: tuple[Inertia, Inertia, Inertia] = (9_000.0, 13_500.0, 13_500.0)
     port_offset_m: float = Field(3.55, gt=0, le=50)
     max_thrust_n: float = Field(420, gt=0, description="Limit on the magnitude of commanded force")
     isp_s: float = Field(300, gt=0)
     max_torque_nm: float = Field(140, gt=0)
     max_slew_rate_dps: float = Field(1.0, gt=0, le=20)
-    initial_attitude_error_deg: Vec3 = (4.0, 18.0, -26.0)
+    initial_attitude_error_deg: tuple[Degrees, Degrees, Degrees] = (4.0, 18.0, -26.0)
     thrust_magnitude_error: float = Field(0.01, ge=0, le=0.5, description="1-sigma fraction")
     thrust_direction_error_deg: float = Field(0.4, ge=0, le=20, description="1-sigma")
     ballistic_m2_per_kg: float = Field(0.008, ge=0, le=1)
