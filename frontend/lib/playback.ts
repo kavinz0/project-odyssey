@@ -24,9 +24,12 @@ const AUTO: Record<number, number> = {
  * One playhead over one history. Simulated time advances by wall time times speed; it never changes the physics.
  * Two notification channels: `frame` for everything drawn on a canvas, `subscribe` for React at about 8 Hz.
  */
+/** A single orbit has only the first group; a run has everything. */
+export type PlaybackMeta = Pick<Meta, "jd0" | "sun_eci" | "earth_angle0" | "mean_motion" | "period"> & Partial<Meta>;
+
 export class Playback {
   history = new History();
-  meta: Meta | null = null;
+  meta: PlaybackMeta | null = null;
   config: Scenario | null = null;
   events: MissionEvent[] = [];
   t = 0;
@@ -40,6 +43,8 @@ export class Playback {
   /** True when no more samples will arrive. */
   complete = true;
   loop = false;
+  /** Name of the first spacecraft in the 3D view. */
+  targetName = "Target";
   /** Called every frame while playing, for buffering. */
   onAdvance: (() => void) | null = null;
   onEnd: (() => void) | null = null;
@@ -67,7 +72,7 @@ export class Playback {
     this.frames.forEach((f) => f());
   }
 
-  load(o: { history: History; meta: Meta | null; config: Scenario | null; duration: number; complete: boolean; events?: MissionEvent[]; t?: number }): void {
+  load(o: { history: History; meta: PlaybackMeta | null; config: Scenario | null; duration: number; complete: boolean; events?: MissionEvent[]; t?: number }): void {
     this.pause();
     this.history = o.history;
     this.meta = o.meta;

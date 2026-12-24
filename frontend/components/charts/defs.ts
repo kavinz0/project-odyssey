@@ -74,18 +74,18 @@ export function chartDefs(c: Scenario | null) {
       series: [{ key: "speed", label: "Speed", color: C.truth, get: relativeSpeed }],
     },
     estimation: {
-      key: "estimation", title: "Position estimation error", unit: "m", log: true, empty: unguided,
+      key: "estimation", title: "Position estimation error", unit: "m", log: true, floor: 1e-3, empty: unguided,
       series: [
         { key: "sig", label: "3σ, largest axis", color: "#9a87ff", dash: true, width: 1.5, get: col("nav3s") },
         { key: "err", label: "Error", color: C.estimate, get: estimationError },
       ],
     },
     velocityEstimation: {
-      key: "velocityEstimation", title: "Velocity estimation error", unit: "m/s", log: true, empty: unguided,
+      key: "velocityEstimation", title: "Velocity estimation error", unit: "m/s", log: true, floor: 1e-5, empty: unguided,
       series: [{ key: "err", label: "Error", color: C.estimate, get: velocityEstimationError }],
     },
     tracking: {
-      key: "tracking", title: "Tracking error", unit: "m", log: true, empty: "No reference to follow in this run.",
+      key: "tracking", title: "Tracking error", unit: "m", log: true, floor: 1e-3, empty: "No reference to follow in this run.",
       series: [{ key: "err", label: "Distance to reference", color: C.truth, get: trackingError }],
     },
     orientation: {
@@ -107,7 +107,7 @@ export function chartDefs(c: Scenario | null) {
       empty: "Limits apply in the approach phases only.",
     },
     acceleration: {
-      key: "acceleration", title: "Thrust acceleration", unit: "m/s²", zeroBased: true, empty: "No thrust in a free-drift run.",
+      key: "acceleration", title: "Thrust acceleration", unit: "m/s²", zeroBased: true, minSpan: 0.001, empty: "No thrust in a free-drift run.",
       series: [{ key: "a", label: "Magnitude", color: C.truth, get: commandedAcceleration }],
     },
     deltaV: {
@@ -136,11 +136,11 @@ export function chartDefs(c: Scenario | null) {
       ],
     },
     cwError: {
-      key: "cwError", title: "Linear model error", unit: "m", log: true, empty: "Only recorded for free-drift runs.",
+      key: "cwError", title: "Linear model error", unit: "m", log: true, floor: 1e-3, empty: "Only recorded for free-drift runs.",
       series: [{ key: "e", label: "CW prediction minus truth", color: C.reference, get: (h) => h.distance(["x", "y", "z"], ["cwpx", "cwpy", "cwpz"]) }],
     },
     nis: {
-      key: "nis", title: "Innovation, normalised (NIS)", unit: "", zeroBased: true, empty: unguided, digits: 3,
+      key: "nis", title: "Innovation, normalised (NIS)", unit: "", zeroBased: true, robust: true, empty: unguided, digits: 3,
       series: [{ key: "nis", label: "Per measurement", color: C.measured, points: true, get: col("nis") }],
     },
     nees: {

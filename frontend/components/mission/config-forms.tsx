@@ -23,7 +23,12 @@ export const AXIS: Record<ApproachAxis, string> = {
 };
 
 /** A number bound to a path in the scenario, with the engine's message for that path. */
-function Num({ f, path, ...p }: { f: FormProps; path: string } & Omit<NumberProps, "value" | "onChange" | "error">) {
+interface Editable {
+  c: object;
+  patch: (fn: (c: object) => void) => void;
+  check: Pick<Check, "at">;
+}
+function Num({ f, path, ...p }: { f: Editable; path: string } & Omit<NumberProps, "value" | "onChange" | "error">) {
   const keys = path.split(".");
   const get = (o: unknown) => keys.reduce((v, k) => (v as Record<string, unknown>)[k], o) as number;
   return (
@@ -104,7 +109,8 @@ export function SpacecraftForm(f: FormProps) {
   );
 }
 
-export function OrbitForm(f: FormProps) {
+type OrbitProps = { c: Pick<Scenario, "orbit">; patch: (fn: (c: Pick<Scenario, "orbit">) => void) => void; check: Pick<Check, "at">; advanced?: boolean };
+export function OrbitForm(f: OrbitProps) {
   return (
     <Stack>
       <Num f={f} path="orbit.altitude_m" label="Altitude" unit="km" scale={1e-3} min={160} max={40000} step={10} hint="Semi-major axis minus the equatorial radius" />

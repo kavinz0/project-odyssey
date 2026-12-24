@@ -112,12 +112,13 @@ export interface PropagateRequest {
   j2: boolean;
   drag: boolean;
   ballistic_m2_per_kg: number;
+  epoch_jd?: number;
 }
 export type Series = (number | null)[];
 export interface PropagateResult {
   series: Record<
     | "t" | "x" | "y" | "z" | "vx" | "vy" | "vz" | "altitude" | "speed" | "energy_error" | "momentum_error"
-    | "kepler_error" | "a" | "e" | "i" | "raan" | "argp",
+    | "kepler_error" | "a" | "e" | "i" | "raan" | "argp" | "sunlit",
     Series
   >;
   initial: ElementsOut;
@@ -126,6 +127,7 @@ export interface PropagateResult {
   steps: number;
   compute_s: number;
   note: string | null;
+  meta: Pick<Meta, "jd0" | "sun_eci" | "earth_angle0" | "mean_motion" | "period">;
   order: number;
 }
 export interface ConvertRequest {

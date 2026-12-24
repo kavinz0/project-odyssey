@@ -131,9 +131,10 @@ class RelativeScene {
     const h = pb.history;
     const cfg = pb.config;
     const meta = pb.meta;
-    const on = s.valid && s.hasChaser && !!cfg && !!meta && view.distance < 3e5;
-    this.lvlh.visible = this.body.visible = on;
-    if (!on) return;
+    const { hold_point: hold, alignment_point: align, approach_axis: axis } = meta ?? {};
+    const on = s.valid && s.hasChaser && view.distance < 3e5;
+    this.lvlh.visible = this.body.visible = on && !!cfg && !!hold && !!align && !!axis;
+    if (!on || !cfg || !meta || !hold || !align || !axis) return;
     this.lvlh.quaternion.copy(view.lvlh);
     this.body.quaternion.set(s.qTarget[0], s.qTarget[1], s.qTarget[2], s.qTarget[3]);
     const cam = mode === "dockcam";
@@ -145,12 +146,12 @@ class RelativeScene {
     if (B.config !== cfg) {
       B.config = cfg;
       B.plan = undefined;
-      this.static(cfg, meta.hold_point, meta.alignment_point);
+      this.static(cfg, hold, align);
     }
     const plan = pb === mission ? (useMission.getState().status?.plan ?? null) : null;
     if (B.plan !== plan) {
       B.plan = plan;
-      this.planned(plan, cfg, meta.mean_motion, meta.hold_point, meta.approach_axis, [h.at("x", 0), h.at("y", 0), h.at("z", 0)]);
+      this.planned(plan, cfg, meta.mean_motion, hold, axis, [h.at("x", 0), h.at("y", 0), h.at("z", 0)]);
     }
 
     // Flown path. The buffer is rebuilt when data arrives; between that only the drawn length changes.

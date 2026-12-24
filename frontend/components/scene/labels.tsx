@@ -64,6 +64,7 @@ export function Labels() {
       const on = layers.labels && s.valid && mode !== "dockcam";
       const unit = useSettings.getState().distanceUnit;
 
+      text(E.tn, source.targetName);
       const T = project([0, 0, 0]);
       const C = s.hasChaser ? project(s.rel) : null;
       const tr = 9 * T.scale; // apparent radius of the model, px
@@ -73,15 +74,18 @@ export function Labels() {
       const apart = C ? Math.hypot(C.x - T.x, C.y - T.y) : 1e9;
       const left = C ? C.x > T.x : false;
       const ty = T.y - Math.min(Math.max(12, tr * 0.62), 150);
-      put(E.t, on && T.ok && !tHidden, T.x + (small ? (left ? -10 : 10) : 0), small ? T.y + 17 : ty);
-      if (E.t) E.t.dataset.side = small ? (left ? "left" : "right") : "top";
+      const tLeft = left || (!C && T.x > view.width - 80);
+      put(E.t, on && T.ok && !tHidden, T.x + (small ? (tLeft ? -10 : 10) : 0), small ? T.y + 17 : ty);
+      if (E.t) E.t.dataset.side = small ? (tLeft ? "left" : "right") : "top";
       if (C) {
         const cr = 4.6 * C.scale;
         const cs = cr < 11;
         const hid = behindEarth(s.rel);
         put(E.cm, C.ok && cs && !hid && mode !== "dockcam" && !(apart < 5 && mode === "earth"), C.x, C.y);
-        put(E.c, on && C.ok && !hid && !(small && apart < 14), C.x + (cs ? (left ? 10 : -10) : 0), cs ? C.y : C.y - Math.min(Math.max(12, cr * 0.75), 130));
-        if (E.c) E.c.dataset.side = cs ? (left ? "right" : "left") : "top";
+        // The label points away from the target unless that would run off the edge.
+        const onRight = (left && C.x < view.width - 150) || C.x < 150;
+        put(E.c, on && C.ok && !hid && !(small && apart < 14), C.x + (cs ? (onRight ? 10 : -10) : 0), cs ? C.y : C.y - Math.min(Math.max(12, cr * 0.75), 130));
+        if (E.c) E.c.dataset.side = cs ? (onRight ? "right" : "left") : "top";
         const [v, u] = fmtDistance(source.history.at("range", s.index), unit);
         text(E.cr, `${v} ${u}`);
       } else {
@@ -141,7 +145,7 @@ export function Labels() {
         <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-[1.5px] border-chaser" />
       </div>
       <div ref={ref("t")} style={hidden} className={tag} data-side="top">
-        <span className={`${chip} text-ink`}>Target</span>
+        <span className={`${chip} text-ink`} ref={ref("tn")} />
       </div>
       <div ref={ref("c")} style={hidden} className={tag} data-side="top">
         <span className={`${chip} text-ink`}>

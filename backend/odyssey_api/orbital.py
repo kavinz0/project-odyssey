@@ -16,6 +16,7 @@ from odyssey_sim.scenarios.schema import Model, OrbitConfig
 from pydantic import Field, model_validator
 
 MAX_POINTS = 1500
+EPOCH_JD = 2461120.0833333335  # 2026-03-20 14:00 UTC, the epoch of the example scenarios
 
 
 class PropagateRequest(Model):
@@ -27,6 +28,7 @@ class PropagateRequest(Model):
     j2: bool = False
     drag: bool = False
     ballistic_m2_per_kg: float = Field(0.01, ge=0, le=1)
+    epoch_jd: float = Field(EPOCH_JD, ge=2415020, le=2488070)
 
     @model_validator(mode="after")
     def _bounded(self):
@@ -63,6 +65,7 @@ def propagate(q: PropagateRequest) -> dict:
     e0, h0 = force.specific_energy(*y), float(np.linalg.norm(np.cross(r, v)))
     out: list[list[float]] = []
     t0 = time.perf_counter()
+    sun = fr.sun_direction_eci(q.epoch_jd)
     note = None
     for k in range(n + 1):
         if k % keep == 0 or k == n:
@@ -83,6 +86,7 @@ def propagate(q: PropagateRequest) -> dict:
                     math.degrees(el.i),
                     math.nan if el.raan is None else math.degrees(el.raan),
                     math.nan if el.argp is None else math.degrees(el.argp),
+                    float(fr.in_sunlight(p, sun)),
                 ]
             )
         if k < n:
@@ -104,7 +108,7 @@ def propagate(q: PropagateRequest) -> dict:
         "momentum_error",
         "kepler_error",
     )
-    names += ("a", "e", "i", "raan", "argp")
+    names += ("a", "e", "i", "raan", "argp", "sunlit")
     cols = {k: clean(c) for k, c in zip(names, np.array(out).T, strict=True)}
     return {
         "series": cols,
@@ -114,6 +118,13 @@ def propagate(q: PropagateRequest) -> dict:
         "steps": n,
         "compute_s": time.perf_counter() - t0,
         "note": note,
+        "meta": {
+            "jd0": q.epoch_jd,
+            "sun_eci": sun.tolist(),
+            "earth_angle0": fr.earth_rotation_angle(q.epoch_jd),
+            "mean_motion": o.mean_motion,
+            "period": o.period,
+        },
         "order": {"rk4": 4, "verlet": 2, "dopri54": 5}[q.integrator],
     }
 
@@ -124,7 +135,7 @@ class ConvertRequest(Model):
     position_m: tuple[float, float, float] | None = None
     velocity_mps: tuple[float, float, float] | None = None
     orbit: OrbitConfig | None = None
-    epoch_jd: float = Field(2461120.5, ge=2415020, le=2488070)
+    epoch_jd: float = Field(EPOCH_JD, ge=2415020, le=2488070)
 
 
 def convert(q: ConvertRequest) -> dict:

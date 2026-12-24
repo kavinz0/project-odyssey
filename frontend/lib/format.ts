@@ -17,8 +17,7 @@ export function grouped(v: number | null | undefined, d = 0): string {
 export function sig(v: number | null | undefined, digits = 3): string {
   if (!ok(v)) return NONE;
   const a = Math.abs(v);
-  // Below any physical meaning in SI units here: rounding residue of the frame rotation.
-  if (a < 1e-10) return "0";
+  if (a === 0) return "0";
   if (a >= 1e6 || a < 1e-3) {
     const e = Math.floor(Math.log10(a));
     const sup = [...String(e)].map((c) => ({ "-": "⁻" })[c] ?? "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");

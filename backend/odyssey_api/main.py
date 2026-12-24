@@ -197,7 +197,7 @@ def create_scenario(config: Scenario, s: S, ws: W):
     r = ScenarioRow(workspace=ws, name=config.name, config=config.model_dump(mode="json"))
     s.add(r)
     s.flush()
-    runs.log(s, ws, "scenario_created", f"Created scenario {r.name}", f"/scenarios?id={r.id}")
+    runs.log(s, ws, "scenario_created", f"Created scenario {r.name}", f"/scenarios?open={r.id}")
     return scenario_out(r)
 
 
@@ -210,7 +210,7 @@ def get_scenario(id_: str, s: S, ws: W):
 def update_scenario(id_: str, config: Scenario, s: S, ws: W):
     r = owned(s, ScenarioRow, id_, ws, "Scenario")
     r.name, r.config, r.updated = config.name, config.model_dump(mode="json"), db.now()
-    runs.log(s, ws, "scenario_updated", f"Changed scenario {r.name}", f"/scenarios?id={r.id}")
+    runs.log(s, ws, "scenario_updated", f"Changed scenario {r.name}", f"/scenarios?open={r.id}")
     return scenario_out(r)
 
 

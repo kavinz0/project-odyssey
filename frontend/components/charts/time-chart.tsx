@@ -35,6 +35,10 @@ export interface ChartDef {
   /** Smallest y range, so that numerical noise around a constant is not blown up. */
   minSpan?: number;
   zeroBased?: boolean;
+  /** Scale to all but the largest few values; rejected outliers would flatten everything else. */
+  robust?: boolean;
+  /** Smallest value worth showing on a log scale. */
+  floor?: number;
   digits?: number;
   empty?: string;
 }
@@ -64,12 +68,13 @@ const SYNC = "odyssey-time";
  * Time-history chart. `live` cuts the data at the playhead; otherwise the whole record is shown with a cursor on it.
  * Drag to zoom, scroll to zoom around the pointer, click to move the playhead, double-click to reset.
  */
-export function TimeChart({ def, playback, live = false, className, seek = true, height }: { def: ChartDef; playback: Playback; live?: boolean; className?: string; seek?: boolean; height?: number }) {
+export function TimeChart({ def, playback, live = false, className, seek = true, wheel = true, height }: { def: ChartDef; playback: Playback; live?: boolean; className?: string; seek?: boolean; /** Off on pages that scroll. */ wheel?: boolean; height?: number }) {
   const tickNo = useTick(playback);
   const box = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const zoom = useRef<[number, number] | null>(null);
   const line = useRef<HTMLDivElement | null>(null);
+  const stamp = useRef<HTMLDivElement | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const [table, setTable] = useState(false);
@@ -86,6 +91,14 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
     },
     [history, version, def],
   );
+
+  const off = useMemo(() => {
+    if (!def.robust) return { bound: null, count: 0 };
+    const all = def.series.flatMap((s, i) => (s.quiet ? [] : full[i + 1].filter((v): v is number => v !== null))).map(Math.abs).sort((a, b) => a - b);
+    const bound = all.length ? all[Math.floor((all.length - 1) * 0.97)] * 1.7 : null;
+    return { bound, count: bound === null ? 0 : all.filter((v) => v > bound * 1.16).length };
+  }, [def, full]);
+  const robust = useRef<number | null>(null);
 
   const n = live ? history.index(playback.t) + 1 : history.rows;
   const has = useMemo(() => full.slice(1).some((c) => c.some((v) => v !== null)), [full]);
@@ -106,7 +119,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
     const opts: uPlot.Options = {
       width: Math.max(80, el.clientWidth),
       height: Math.max(60, el.clientHeight),
-      padding: [8, 10, 0, 0],
+      padding: [8, 18, 0, 0],
       legend: { show: false },
       cursor: {
         sync: { key: SYNC, setSeries: false },
@@ -119,8 +132,12 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
           distr: def.log ? 3 : 1,
           range: (_, lo, hi) => {
             if (lo === null || hi === null) return def.log ? [0.1, 100] : [0, 1];
+            if (def.robust && robust.current !== null) {
+              hi = Math.min(hi, robust.current);
+              lo = Math.max(lo, -robust.current);
+            }
             for (const l of def.limits ?? []) if (l.value < hi * 3 || hi === 0) hi = Math.max(hi, l.value);
-            if (def.log) return [10 ** Math.floor(Math.log10(lo)), 10 ** Math.ceil(Math.log10(hi) + 1e-9)];
+            if (def.log) return [10 ** Math.floor(Math.log10(Math.max(lo, Math.min(def.floor ?? 0, hi)))), 10 ** Math.ceil(Math.log10(hi) + 1e-9)];
             if (def.zeroBased) lo = Math.min(0, lo);
             const span = Math.max(hi - lo, def.minSpan ?? 1e-12 * Math.max(1, Math.abs(hi)));
             const mid = (hi + lo) / 2;
@@ -154,7 +171,14 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
         {
           stroke: INK, font: FONT, size: 50, gap: 5, space: 26,
           grid: { stroke: "#18263a", width: 1 }, ticks: { show: false },
-          values: (_, v) => v.map((x) => (def.log && Math.abs(Math.log10(x) - Math.round(Math.log10(x))) > 1e-6 ? "" : tick(x))),
+          splits: def.log
+            ? (u) => {
+                const [a, b] = [Math.floor(Math.log10(u.scales.y.min ?? 1)), Math.ceil(Math.log10(u.scales.y.max ?? 10))];
+                const m = b - a > 2 ? [1] : [1, 2, 5];
+                return Array.from({ length: b - a + 1 }, (_, i) => m.map((k) => k * 10 ** (a + i))).flat();
+              }
+            : undefined,
+          values: (u, v) => v.map((x) => (def.log && (u.scales.y.max ?? 1) / (u.scales.y.min ?? 1) > 101 && Math.abs(Math.log10(x) - Math.round(Math.log10(x))) > 1e-6 ? "" : tick(x))),
         },
       ],
       hooks: {
@@ -177,12 +201,25 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
               c.fillStyle = "#aab8cb";
               c.textAlign = "right";
               const above = y - u.bbox.top > 16 * r;
-              c.fillText(`${l.label} ${tick(l.value)}`, u.bbox.left + u.bbox.width - 4 * r, above ? y - 4 * r : y + 12 * r);
+              c.fillText(`${l.label} ${tick(l.value)}`, u.bbox.left + u.bbox.width - 4 * r, above ? y - 6 * r : y + 14 * r);
             }
             c.restore();
           },
         ],
-        setCursor: [(u) => setCursor(u.cursor.left !== undefined && u.cursor.left !== null && u.cursor.left >= 0 ? (u.cursor.idx ?? null) : null)],
+        setCursor: [
+          (u) => {
+            const left = u.cursor.left ?? -1;
+            const idx = left >= 0 ? (u.cursor.idx ?? null) : null;
+            setCursor(idx);
+            const el = stamp.current;
+            if (!el) return;
+            el.style.visibility = idx === null ? "hidden" : "visible";
+            if (idx === null) return;
+            el.textContent = met(u.data[0][idx]);
+            const w = 52;
+            el.style.transform = `translateX(${Math.max(0, Math.min(u.over.clientWidth - w, left - w / 2))}px)`;
+          },
+        ],
         setSelect: [
           (u) => {
             if (u.select.width < 6) return;
@@ -198,6 +235,11 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             p.style.cssText = "position:absolute;top:0;bottom:0;left:0;width:1px;background:#f3f6fc;opacity:.75;pointer-events:none";
             u.over.appendChild(p);
             line.current = p;
+            const s = document.createElement("div");
+            s.className = "num";
+            s.style.cssText = "position:absolute;bottom:2px;left:0;width:52px;text-align:center;font-size:11px;line-height:16px;background:#142238;color:#f3f6fc;border-radius:2px;pointer-events:none;visibility:hidden";
+            u.over.appendChild(s);
+            stamp.current = s;
             let at = 0;
             u.over.addEventListener("pointerdown", (e) => (at = e.clientX));
             u.over.addEventListener("click", (e) => {
@@ -212,6 +254,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             u.over.addEventListener(
               "wheel",
               (e) => {
+                if (!wheel && !e.ctrlKey && !e.metaKey) return;
                 e.preventDefault();
                 const x = u.scales.x;
                 const [a, b] = [x.min!, x.max!];
@@ -251,12 +294,14 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
       u.destroy();
       plot.current = null;
       line.current = null;
+      stamp.current = null;
     };
-  }, [def, playback, seek]);
+  }, [def, playback, seek, wheel]);
 
   useLayoutEffect(() => {
     const u = plot.current;
     if (!u) return;
+    robust.current = off.bound;
     const data = n < full[0].length ? full.map((c) => c.slice(0, n)) : full;
     u.batch(() => {
       u.setData(data as uPlot.AlignedData, false);
@@ -266,7 +311,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
       u.setScale("x", z ? { min: z[0], max: z[1] } : { min: data[0][0] ?? 0, max: Math.max(end, (data[0][0] ?? 0) + 10) });
     });
     move();
-  }, [full, n, def, hidden, move]);
+  }, [full, n, def, hidden, move, off]);
 
   useEffect(() => playback.onFrame(move), [playback, move]);
 
@@ -310,12 +355,12 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
 
   const body = (
     <figure className={cx("flex min-h-0 min-w-0 flex-col", big ? "h-[60vh]" : className)} style={height && !big ? { height } : undefined}>
-      <figcaption className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 pr-1 pl-3">
-        <span className="font-medium whitespace-nowrap">
+      <figcaption className={cx("relative flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 pl-3", zoomed ? "pr-14" : "pr-7")}>
+        <span className="leading-7 font-medium whitespace-nowrap">
           {def.title}
           <span className="ml-1 font-normal text-ink-3">{def.unit}</span>
         </span>
-        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "order-last -mt-1.5 basis-full gap-x-2.5 overflow-hidden" : "flex-1 flex-wrap gap-x-3")}>
+        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "-mt-2.5 basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
           {shown.map((s) => {
             const v = full[def.series.indexOf(s) + 1]?.[at];
             return (
@@ -342,12 +387,12 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
                   )}
                 </svg>
                 {legendRow ? s.label.replace("-track", "") : s.label}
-                <span className="num text-ink">{v === null || v === undefined ? "–" : sig(v, legendRow ? 3 : (def.digits ?? 4))}</span>
+                <span className="num text-ink">{v === null || v === undefined ? "–" : Math.abs(v) < (def.minSpan ?? 0) * 1e-3 ? "0" : sig(v, legendRow ? 3 : (def.digits ?? 4))}</span>
               </button>
             );
           })}
         </span>
-        {cursor !== null && at >= 0 && <span className="num text-sm text-ink-3">{met(full[0][at])}</span>}
+        <span className="absolute top-0.5 right-1 flex">
         {zoomed && (
           <button
             type="button"
@@ -364,7 +409,6 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             <RotateCcw size={13} aria-hidden />
           </button>
         )}
-        {legendRow && <span className="flex-1" />}
         <Menu
           align="end"
           label={`${def.title} options`}
@@ -380,9 +424,11 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             { label: "Save values as CSV", icon: Download, onSelect: csv },
           ]}
         />
+        </span>
       </figcaption>
       <div className="relative min-h-0 flex-1">
         <div ref={box} className="absolute inset-0" role="img" aria-label={`${def.title} over time in ${def.unit}`} />
+        {off.count > 0 && <span className="pointer-events-none absolute top-2.5 right-5 text-xs text-ink-3">{off.count} outliers beyond the scale</span>}
         {!has && history.rows > 0 && (
           <p className="absolute inset-0 flex items-center justify-center bg-bg-2/80 px-6 text-center text-ink-3">{def.empty ?? "Not recorded in this run."}</p>
         )}

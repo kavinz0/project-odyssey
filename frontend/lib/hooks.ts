@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "./api";
 import { useMission } from "./mission";
 import type { Problem, Scenario } from "./types";
@@ -48,13 +48,15 @@ export interface Check {
   problems: Problem[];
   advisories: string[];
   checking: boolean;
+  /** The scenario these answers belong to; behind the current one for a moment after each change. */
+  of: Scenario | null;
   /** Finds the message for a field path such as "orbit.altitude_m". */
   at: (path: string) => string | undefined;
 }
 
 /** Asks the engine whether a scenario is valid, shortly after the last change. */
 export function useScenarioCheck(c: Scenario | null): Check {
-  const [state, setState] = useState<{ problems: Problem[]; advisories: string[]; checking: boolean }>({ problems: [], advisories: [], checking: false });
+  const [state, setState] = useState<{ problems: Problem[]; advisories: string[]; checking: boolean; of: Scenario | null }>({ problems: [], advisories: [], checking: false, of: null });
   useEffect(() => {
     if (!c) return;
     const ctl = new AbortController();
@@ -62,9 +64,9 @@ export function useScenarioCheck(c: Scenario | null): Check {
       setState((s) => ({ ...s, checking: true }));
       try {
         const r = await api.validate(c, ctl.signal);
-        setState({ problems: r.problems, advisories: r.advisories, checking: false });
+        setState({ problems: r.problems.map((p) => ({ ...p, message: p.message.charAt(0).toUpperCase() + p.message.slice(1) })), advisories: r.advisories, checking: false, of: c });
       } catch (e) {
-        if (!ctl.signal.aborted) setState({ problems: [{ path: "", message: (e as Error).message }], advisories: [], checking: false });
+        if (!ctl.signal.aborted) setState({ problems: [{ path: "", message: (e as Error).message }], advisories: [], checking: false, of: c });
       }
     }, 250);
     return () => {
@@ -75,10 +77,10 @@ export function useScenarioCheck(c: Scenario | null): Check {
   return { ...state, at: (path) => state.problems.find((p) => p.path === path || p.path.startsWith(`${path}.`))?.message };
 }
 
-/** Latest value in a ref, for callbacks that outlive a render. */
+/** Latest value in a ref, for callbacks that outlive a render. A layout effect, so that later layout effects see it. */
 export function useLatest<T>(v: T) {
   const r = useRef(v);
-  useEffect(() => {
+  useLayoutEffect(() => {
     r.current = v;
   });
   return r;

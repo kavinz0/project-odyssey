@@ -53,7 +53,7 @@ def create(s, workspace: str, scenario: Scenario, name: str, source: str) -> Run
     )
     s.add(run)
     s.flush()
-    log(s, workspace, "run_started", f"Started {name}", f"/mission-control?run={run.id}")
+    log(s, workspace, "run_started", f"Started {name}", f"/mission?run={run.id}")
     return run
 
 
@@ -131,6 +131,10 @@ def command(s, run: RunRow, t: float | None, kind: str, params: dict) -> tuple[S
     """
     sc = scenario_of(run)
     sim, idx = simulator_at_end(s, run)
+    if t is not None:
+        # Commands take effect on the step grid. Without this a second command at the same playhead would rewind past
+        # the first one and lose it.
+        t = float(np.ceil(t / sim.dt - 1e-9)) * sim.dt
     if t is not None and t < sim.t - 1e-9:
         q = select(SegmentRow).where(SegmentRow.run_id == run.id, SegmentRow.t1 > t).order_by(SegmentRow.idx).limit(1)
         seg = s.scalars(q).first()
@@ -162,7 +166,7 @@ def command(s, run: RunRow, t: float | None, kind: str, params: dict) -> tuple[S
         run.workspace,
         label,
         f"{run.name}: {kind.replace('_', ' ')} at {sim.t:.0f} s",
-        f"/mission-control?run={run.id}",
+        f"/mission?run={run.id}",
     )
     return sim, sim.t
 

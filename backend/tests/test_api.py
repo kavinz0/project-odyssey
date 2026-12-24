@@ -87,6 +87,25 @@ def test_command_rewinds_to_the_playhead_and_is_reproducible(c):
     assert np.array_equal(got, np.vstack([a, sim.advance(170)]), equal_nan=True)
 
 
+def test_commands_at_one_paused_playhead_all_apply(c):
+    """The playhead is between steps, the engine is ahead of it, and the user gives two commands without moving."""
+    rid = start(c)
+    advance(c, rid, 300)
+    for kind, params in (("sensor_outage", {"duration_s": 60}), ("set_guidance", {"algorithm": "mpc"})):
+        r = c.post(f"/api/runs/{rid}/command", json={"kind": kind, "params": params, "t": 230.4}).json()
+        assert r["truncate_from"] == 231.0
+        advance(c, rid, 60)
+    assert [k["kind"] for k in r["commands"]] == ["sensor_outage", "set_guidance"]
+    titles = [e["title"] for e in r["events"]]
+    assert any("Sensor outage" in t for t in titles) and any("Guidance changed" in t for t in titles)
+    got = history(c, rid)[1]
+    sim = Simulator(PRESETS[SHORT])
+    a = sim.advance(231)
+    sim.command("sensor_outage", {"duration_s": 60})
+    sim.command("set_guidance", {"algorithm": "mpc"})
+    assert np.array_equal(got, np.vstack([a, sim.advance(60)]), equal_nan=True)
+
+
 def test_abort_after_the_engine_already_finished(c):
     rid = start(c)
     assert finish(c, rid)["status"]["outcome"] == "docked"

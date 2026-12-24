@@ -17,6 +17,7 @@
   --color-ink-3: #8093ac;
   --color-chaser: #248bff;
   --color-chaser-ink: #7ab8ff;
+  --color-link: #7ab8ff;
   --color-primary: #176fd4;
   --color-primary-2: #1f7ee8;
   --color-target: #40c6b0;
@@ -238,3 +239,19 @@
 .u-cursor-y {
   display: none;
 }
+
+/* Range input used by the small players. */
+.slider {
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track { height: 2px; background: var(--color-line-strong); }
+.slider::-moz-range-track { height: 2px; background: var(--color-line-strong); }
+.slider::-webkit-slider-thumb { appearance: none; width: 4px; height: 14px; margin-top: -6px; background: var(--color-ink); }
+.slider::-moz-range-thumb { width: 4px; height: 14px; border: 0; border-radius: 0; background: var(--color-ink); }
+.slider:disabled { opacity: 0.45; cursor: default; }
+
+.katex { font-size: 1.1em; }
+.katex-display { margin: 0.4em 0; }

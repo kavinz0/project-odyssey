@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useScenarioCheck } from "@/lib/hooks";
+import { PHASE } from "@/lib/columns";
 import { ALGORITHM } from "@/lib/format";
 import { mission, useMission } from "@/lib/mission";
 import { usePlayback } from "@/lib/playback";
@@ -17,10 +18,11 @@ import {
 } from "./config-forms";
 
 /** Commands that act on the running engine at the playhead. */
-function LiveControls() {
+export function LiveControls() {
   const status = useMission((s) => s.status);
   const config = usePlayback(mission, (p) => p.config);
   const ended = usePlayback(mission, (p) => p.atEnd);
+  const aborted = usePlayback(mission, (p) => p.phase === PHASE.aborted);
   const command = useMission.getState().command;
   const [confirm, setConfirm] = useState(false);
   if (!status || !config || config.objective === "free_drift") return null;
@@ -48,7 +50,7 @@ function LiveControls() {
           <Button size="sm" onClick={() => void command("sensor_outage", { duration_s: 60 })} title="No measurements for one minute of mission time">
             Sensor outage, 60 s
           </Button>
-          <Button size="sm" variant="danger" onClick={() => setConfirm(true)}>
+          <Button size="sm" variant="danger" disabled={aborted} onClick={() => setConfirm(true)}>
             Abort approach
           </Button>
         </div>
