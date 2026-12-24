@@ -37,8 +37,10 @@ class OrbitLine {
       const a = behindEarth(P) ? 0.1 : Math.min(1, Math.max(0, (away - clear) / (clear * 6 + 1)));
       this.line.set(i, P[0] - c[0], P[1] - c[1], P[2] - c[2], a, 0);
     }
-    // Close up the orbit is only a line to the vanishing point and over the horizon, so it steps back.
-    this.line.opacity = this.opacity * Math.min(1, 0.3 + 0.7 * Math.max(0, Math.log10(view.distance / 200) / 2));
+    // Close up the orbit is a line to its vanishing point with a sharp turn down to the horizon. That is correct but
+    // reads as an error, so the line fades in between 60 m and 20 km of camera distance.
+    const shown = Math.min(1, Math.max(0, Math.log10(view.distance / 60) / 2.5));
+    this.line.opacity = this.opacity * shown;
     this.line.commit(N + 1);
     this.line.resize(view.width, view.height);
     this.arrows.forEach((a, n) => {
@@ -53,7 +55,7 @@ class OrbitLine {
       const s = [u[1] * x[2] - u[2] * x[1], u[2] * x[0] - u[0] * x[2], u[0] * x[1] - u[1] * x[0]];
       const sl = Math.hypot(s[0], s[1], s[2]) || 1;
       for (let j = 0; j < 3; j++) P[j] = x[j] + c[j];
-      const alpha = behindEarth(P) ? 0 : 1;
+      const alpha = behindEarth(P) ? 0 : shown;
       const wing = (sg: number) => x.map((q, j) => q - u[j] * size + (sg * size * 0.55 * s[j]) / sl);
       const [w0, w1] = [wing(1), wing(-1)];
       a.set(0, w0[0], w0[1], w0[2], alpha);

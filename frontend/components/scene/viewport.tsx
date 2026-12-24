@@ -52,6 +52,8 @@ export function Viewport({ source, mode, layers, children, className }: { source
   }, []);
   return (
     <div className={`relative overflow-hidden bg-[#02040a] ${className ?? ""}`}>
+      {/* The canvas covers this as soon as it is there. */}
+      <p aria-hidden className="absolute inset-0 grid place-items-center text-ink-3">Loading the 3D view</p>
       <div ref={ref} className="absolute inset-0" />
       {children}
     </div>

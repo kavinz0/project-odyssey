@@ -20,6 +20,8 @@ export interface SeriesDef {
   points?: boolean;
   /** Fills the area between this series and the one before it. */
   band?: string;
+  /** Name in the legend of a narrow chart. R, V and H are the axes as the 3D view labels them. */
+  short?: string;
   /** Drawn, but left out of the legend and readout. */
   quiet?: boolean;
 }
@@ -360,7 +362,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
           {def.title}
           <span className="ml-1 font-normal text-ink-3">{def.unit}</span>
         </span>
-        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "-mt-2.5 basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
+        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "@container -mt-2.5 basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
           {shown.map((s) => {
             const v = full[def.series.indexOf(s) + 1]?.[at];
             return (
@@ -386,7 +388,8 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
                     <line x1="0" x2="14" y1="4" y2="4" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash ? "4 2.5" : undefined} />
                   )}
                 </svg>
-                {legendRow ? s.label.replace("-track", "") : s.label}
+                <span className={legendRow && s.short ? "@max-[19rem]:hidden" : undefined}>{legendRow ? s.label.replace("-track", "") : s.label}</span>
+                {legendRow && s.short && <span className="hidden @max-[19rem]:inline">{s.short}</span>}
                 <span className="num text-ink">{v === null || v === undefined ? "–" : Math.abs(v) < (def.minSpan ?? 0) * 1e-3 ? "0" : sig(v, legendRow ? 3 : (def.digits ?? 4))}</span>
               </button>
             );

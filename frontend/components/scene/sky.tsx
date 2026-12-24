@@ -230,20 +230,26 @@ export function Earth({ quality }: { quality: Quality }) {
     loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const loaded: THREE.Texture[] = [];
     const aniso = Math.min(quality === "low" ? 2 : 8, gl.capabilities.getMaxAnisotropy());
+    // The small pictures come first, so that the Earth is complete early; the chosen size replaces them.
+    const sets = quality === "low" ? [TEXTURES.low] : [TEXTURES.low, TEXTURES[quality]];
     (["uDay", "uNight", "uClouds"] as const).forEach((slot, i) => {
-      loader.load(`/textures/${TEXTURES[quality][i]}.webp`, (bitmap) => {
-        if (!live) return bitmap.close();
-        const t = new THREE.Texture(bitmap);
-        t.flipY = false;
-        t.needsUpdate = true;
-        t.colorSpace = slot === "uClouds" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
-        t.wrapS = THREE.RepeatWrapping;
-        t.anisotropy = aniso;
-        loaded.push(t);
-        const u = material.uniforms[slot];
-        (u.value as THREE.Texture).dispose();
-        u.value = t;
-        view.invalidate();
+      let shown = -1;
+      sets.forEach((set, level) => {
+        loader.load(`/textures/${set[i]}.webp`, (bitmap) => {
+          if (!live || level < shown) return bitmap.close();
+          shown = level;
+          const t = new THREE.Texture(bitmap);
+          t.flipY = false;
+          t.needsUpdate = true;
+          t.colorSpace = slot === "uClouds" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+          t.wrapS = THREE.RepeatWrapping;
+          t.anisotropy = aniso;
+          loaded.push(t);
+          const u = material.uniforms[slot];
+          (u.value as THREE.Texture).dispose();
+          u.value = t;
+          view.invalidate();
+        });
       });
     });
     return () => {

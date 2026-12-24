@@ -173,7 +173,7 @@ export function SceneHost() {
   const quality: Quality = limit < 1 ? "low" : chosen;
   return domPortal(
     unsupported ? (
-      <div className="flex h-full items-center justify-center p-6 text-center text-ink-2">
+      <div className="flex h-full items-center justify-center bg-bg p-6 text-center text-ink-2">
         This browser does not offer WebGL 2, so the 3D view is not available. Charts and telemetry still work.
       </div>
     ) : (

@@ -24,9 +24,9 @@ const times = (k: Parameters<History["col"]>[0], f: number, tag: string) => (h: 
 const abs = (k: Parameters<History["col"]>[0]) => (h: History) => h.derived(`abs:${k}`, () => h.col(k).map(Math.abs));
 
 const triple = (a: [string, string, string], names: Parameters<History["col"]>[0][]): SeriesDef[] => [
-  { key: names[0], label: a[0], color: C.r, get: col(names[0]) },
-  { key: names[1], label: a[1], color: C.v, get: col(names[1]) },
-  { key: names[2], label: a[2], color: C.h, get: col(names[2]) },
+  { key: names[0], label: a[0], short: "R", color: C.r, get: col(names[0]) },
+  { key: names[1], label: a[1], short: "V", color: C.v, get: col(names[1]) },
+  { key: names[2], label: a[2], short: "H", color: C.h, get: col(names[2]) },
 ];
 const RVH: [string, string, string] = ["Radial", "Along-track", "Cross-track"];
 
@@ -101,8 +101,8 @@ export function chartDefs(c: Scenario | null) {
       limits: [{ value: 1, label: "Limit" }],
       series: [
         { key: "corridor", label: "Corridor", color: C.r, get: col("c_corridor") },
-        { key: "speed", label: "Closing speed", color: C.v, get: col("c_closing_speed") },
-        { key: "orient", label: "Orientation", color: C.h, get: col("c_orientation") },
+        { key: "speed", label: "Closing speed", short: "Speed", color: C.v, get: col("c_closing_speed") },
+        { key: "orient", label: "Orientation", short: "Angle", color: C.h, get: col("c_orientation") },
       ],
       empty: "Limits apply in the approach phases only.",
     },
