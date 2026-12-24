@@ -225,7 +225,7 @@ export function NavigationPage() {
   return (
     <Workbench
       id="navigation"
-      title="Navigation and estimation"
+      title="Navigation & Estimation"
       bar={
         <>
           <RunSelect />

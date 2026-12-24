@@ -12,7 +12,7 @@ import { useRecording } from "@/lib/recording";
 import type { RunSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { timeToGo } from "../mission/telemetry";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Button, cx, IconButton, Select, Status } from "../ui/basic";
 import { Table } from "../ui/readout";
 

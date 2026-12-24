@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { mission, useMission } from "@/lib/mission";
 import { usePlayback } from "@/lib/playback";
 import { refresh, useApi } from "@/lib/use-api";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Button, Drawer, IconButton } from "../ui/basic";
 import { ChartDock } from "./chart-dock";
 import { ConfigPane } from "./config-pane";

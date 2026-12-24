@@ -14,7 +14,7 @@ import { LiveControls } from "../mission/config-pane";
 import { EventLog } from "../mission/event-log";
 import { DockingSection, timeToGo } from "../mission/telemetry";
 import { PartInfo, ViewportTools } from "../mission/viewport-tools";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { cx, Empty, Section, Status } from "../ui/basic";
 import { Primary, Row, Rows } from "../ui/readout";
 import { CELL, Cells, RunGate, RunSelect, useBox, Workbench } from "./workbench";
@@ -245,7 +245,7 @@ export function DockingPage() {
   const rows = usePlayback(mission, (p) => p.history.rows > 0);
   const other = rows && objective !== "dock";
   return (
-    <Workbench id="docking" title="Docking simulator" bar={<RunSelect />} right={other ? undefined : { title: "Docking status", body: <Side /> }} timeline={!other}>
+    <Workbench id="docking" title="Docking Simulator" bar={<RunSelect />} right={other ? undefined : { title: "Docking status", body: <Side /> }} timeline={!other}>
       <RunGate>
         {other ? (
           <Empty title="This run does not dock" action={<RunSelect />}>

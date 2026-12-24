@@ -1,9 +1,12 @@
 """Whole missions through the engine: outcomes, reproducibility, checkpoints, commands and failure handling."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
+from odyssey_sim import MODEL_VERSION
+from odyssey_sim.engine.columns import COLUMNS
 from odyssey_sim.engine.columns import INDEX as I
 from odyssey_sim.engine.metrics import summarize
 from odyssey_sim.engine.simulator import Simulator
@@ -209,3 +212,11 @@ def test_docking_success_rate_over_seeds():
     """One run proves little. Twenty noise realisations of the comparison case must nearly all dock."""
     ok = sum(fly(variant(SHORT, seed=s))[0].outcome == "docked" for s in range(20))
     assert ok >= 19
+
+
+def test_client_fixture_matches_engine():
+    """The TypeScript tests compare against this file. After an engine change: scripts/export_fixtures.py."""
+    path = Path(__file__).parents[2] / "frontend/tests/fixtures/engine.json"
+    data = json.loads(path.read_text())
+    assert data["columns"] == list(COLUMNS)
+    assert data["model_version"] == MODEL_VERSION

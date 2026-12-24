@@ -4,8 +4,8 @@ import { useEffect, useState, type RefObject } from "react";
 import { download, slug } from "@/lib/format";
 import { CAMERA_MODES, LAYERS, useScene, type CameraMode } from "@/lib/scene-store";
 import { cx, IconButton, Menu, Select } from "../ui/basic";
-import { PART_INFO } from "../scene/craft/models";
-import { view } from "../scene/view";
+import { PART_INFO } from "../scene/craft/parts";
+import { bridge } from "../scene/bridge";
 
 export const CRAFT_NAME = { target: "Target, Meridian", chaser: "Chaser, Tern" } as const;
 
@@ -51,7 +51,7 @@ export function ViewportTools({ container, modes, className }: { container: RefO
         icon={Camera}
         label="Save picture"
         onClick={async () => {
-          const url = view.capture?.("image/png");
+          const url = bridge.capture?.("image/png");
           const { source } = useScene.getState();
           if (url) download(await (await fetch(url)).blob(), `odyssey-${slug(source.config?.name ?? "view")}-${Math.round(source.t)}s.png`);
         }}

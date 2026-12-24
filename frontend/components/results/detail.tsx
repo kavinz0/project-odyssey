@@ -10,7 +10,7 @@ import { RangeStrip } from "../mission/range-strip";
 import { DockingSection } from "../mission/telemetry";
 import { ViewportTools } from "../mission/viewport-tools";
 import { useBox } from "../analysis/workbench";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Button, Empty, Menu, Status } from "../ui/basic";
 import { Player } from "../ui/player";
 import { Row, Rows, Table } from "../ui/readout";

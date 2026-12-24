@@ -1,11 +1,11 @@
 "use client";
 import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal as domPortal } from "react-dom";
 import * as THREE from "three";
-import { useScene, type CameraMode, type Layers, DEFAULT_LAYERS } from "@/lib/scene-store";
+import { useScene } from "@/lib/scene-store";
 import { useSettings, type Quality } from "@/lib/settings";
-import type { Playback } from "@/lib/playback";
+import { bridge } from "./bridge";
 import { CameraRig } from "./camera";
 import { Crafts, Lighting } from "./crafts";
 import { Labels, overlay } from "./labels";
@@ -13,27 +13,13 @@ import { Orbits } from "./orbits";
 import { Relative } from "./relative";
 import { Earth, Stars } from "./sky";
 import { view } from "./view";
+import { useSlot } from "./viewport";
 
 /**
  * One WebGL canvas for the whole application. It lives in a detached element that is moved into whichever page has
  * a <Viewport>. Changing page therefore keeps shaders, textures and models. Without a viewport nothing is drawn.
  */
 let holder: HTMLDivElement | null = null;
-let slot: HTMLElement | null = null;
-const slotSubs = new Set<() => void>();
-const setSlot = (el: HTMLElement | null) => {
-  slot = el;
-  slotSubs.forEach((f) => f());
-};
-const useSlot = () =>
-  useSyncExternalStore(
-    (f) => {
-      slotSubs.add(f);
-      return () => slotSubs.delete(f);
-    },
-    () => slot,
-    () => null,
-  );
 
 const DPR: Record<Quality, number> = { low: 1, balanced: 1.5, high: 2 };
 
@@ -72,7 +58,7 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
       gl.clearDepth();
       gl.render(near, cam);
     };
-    view.capture = (type = "image/png") => {
+    bridge.capture = (type = "image/png") => {
       const { gl, advance } = get();
       advance(performance.now() / 1000);
       draw.current();
@@ -81,7 +67,7 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
     view.invalidate = invalidate;
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __scene: { view, get, useScene } });
     return () => {
-      view.capture = null;
+      bridge.capture = null;
       view.invalidate = () => {};
     };
   }, [get, invalidate, sky, far, near, farCam]);
@@ -89,7 +75,7 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
   useFrame(() => {
     draw.current();
     overlay.update?.();
-    view.frames++;
+    bridge.frames++;
     const now = performance.now();
     const s = stats.current;
     if (now - s.last > 250) {
@@ -100,8 +86,8 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
     } else s.frames++;
     s.last = now;
     if (now - s.since > 1000) {
-      view.fps = Math.round((s.frames * 1000) / (now - s.since));
-      s.slow = view.fps < 38 ? s.slow + 1 : 0;
+      bridge.fps = Math.round((s.frames * 1000) / (now - s.since));
+      s.slow = bridge.fps < 38 ? s.slow + 1 : 0;
       if (s.slow >= 3) {
         s.slow = 0;
         onSlow();
@@ -158,7 +144,7 @@ const noWebgl = () => {
   }
 };
 
-/** Mounted once in the shell. */
+/** Loaded by SceneMount. */
 export function SceneHost() {
   const el = useSlot();
   const [ready, setReady] = useState(false);
@@ -219,32 +205,5 @@ export function SceneHost() {
       </div>
     ),
     holder,
-  );
-}
-
-/** Place for the shared canvas. Only one can be on screen at a time. */
-export function Viewport({ source, mode, layers, children, className }: { source: Playback; mode: CameraMode; layers?: Partial<Layers>; children?: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const initial = useRef({ mode, layers });
-  useLayoutEffect(() => {
-    const s = useScene.getState();
-    s.setSource(source);
-  }, [source]);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const s = useScene.getState();
-    s.setLayers({ ...DEFAULT_LAYERS, ...initial.current.layers });
-    s.setMode(initial.current.mode);
-    useScene.setState({ selection: null, hover: null });
-    setSlot(el);
-    return () => {
-      if (slot === el) setSlot(null);
-    };
-  }, []);
-  return (
-    <div className={`relative overflow-hidden bg-[#02040a] ${className ?? ""}`}>
-      <div ref={ref} className="absolute inset-0" />
-      {children}
-    </div>
   );
 }

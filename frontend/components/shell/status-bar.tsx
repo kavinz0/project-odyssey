@@ -7,7 +7,7 @@ import { useTick } from "@/lib/playback";
 import { useSettings } from "@/lib/settings";
 import { useScene } from "@/lib/scene-store";
 import { Status } from "../ui/basic";
-import { view } from "../scene/view";
+import { bridge } from "../scene/bridge";
 
 function useFps() {
   const [fps, setFps] = useState<number | null>(null);
@@ -15,8 +15,8 @@ function useFps() {
     let last = 0;
     const id = setInterval(() => {
       // The scene draws on demand: without new frames there is no rate to report.
-      setFps(view.frames !== last ? view.fps : null);
-      last = view.frames;
+      setFps(bridge.frames !== last ? bridge.fps : null);
+      last = bridge.frames;
     }, 1000);
     return () => clearInterval(id);
   }, []);

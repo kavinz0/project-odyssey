@@ -11,7 +11,7 @@ import { Plot, type PlotFrame } from "../charts/plot";
 import { TimeChart } from "../charts/time-chart";
 import { ConstraintSection, Headline } from "../mission/telemetry";
 import { PartInfo, ViewportTools } from "../mission/viewport-tools";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Section, Segmented, Status } from "../ui/basic";
 import { Row, Rows } from "../ui/readout";
 import { CELL, Cells, RunGate, RunSelect, useBox, Workbench } from "./workbench";
@@ -205,7 +205,7 @@ export function RendezvousPage() {
   const [view, setView] = useState<"xy" | "yz" | "near">("xy");
   const box = useBox();
   return (
-    <Workbench id="rendezvous" title="Rendezvous analysis" bar={
+    <Workbench id="rendezvous" title="Rendezvous Analysis" bar={
         <>
           <RunSelect />
           <Segmented

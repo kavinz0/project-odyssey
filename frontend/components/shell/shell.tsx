@@ -7,7 +7,7 @@ import { lastRun } from "@/lib/last-run";
 import { mission, useMission } from "@/lib/mission";
 import { runState } from "@/lib/format";
 import { refresh } from "@/lib/use-api";
-import { SceneHost } from "../scene/host";
+import { SceneMount } from "../scene/viewport";
 import { Drawer } from "../ui/basic";
 import { CommandBar } from "./bar";
 import { Palette } from "./palette";
@@ -124,7 +124,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <NavList open onNavigate={() => setNav(false)} />
       </Drawer>
       <Palette />
-      <SceneHost />
+      <SceneMount />
       <Toaster
         position="bottom-right"
         offset={{ bottom: 36, right: 12 }}

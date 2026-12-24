@@ -10,6 +10,6 @@ const config = [
     files: ["components/scene/**"],
     rules: { "react-hooks/immutability": "off", "react-hooks/globals": "off", "react-hooks/refs": "off" },
   },
-  { ignores: [".next/**", "next-env.d.ts", "test-results/**", "playwright-report/**"] },
+  { ignores: [".next/**", ".next-e2e/**", "next-env.d.ts", "test-results/**", "playwright-report/**"] },
 ];
 export default config;

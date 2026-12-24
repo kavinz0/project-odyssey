@@ -95,8 +95,9 @@ export function Select<T extends string>({
   className?: string;
   placeholder?: string;
 }) {
+  // An empty string shows the placeholder; undefined would hand the state over to the component.
   return (
-    <RSelect.Root value={value} onValueChange={(v) => onChange(v as T)} disabled={disabled}>
+    <RSelect.Root value={value ?? ""} onValueChange={(v) => onChange(v as T)} disabled={disabled}>
       <RSelect.Trigger aria-label={label} className={cx("field flex items-center justify-between gap-2 text-left", className)}>
         <span className="truncate">
           <RSelect.Value placeholder={placeholder} />

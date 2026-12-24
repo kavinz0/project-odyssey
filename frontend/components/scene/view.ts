@@ -23,11 +23,6 @@ export const view = {
   height: 1,
   /** Set by the host. Draws one frame when the loop is on demand. */
   invalidate: () => {},
-  /** Renders now and returns the picture. */
-  capture: null as null | ((type?: string) => string),
-  fps: 0,
-  /** Frames drawn since start-up. */
-  frames: 0,
 };
 
 const EARTH_R = 6_378_137;

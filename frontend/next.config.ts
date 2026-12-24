@@ -2,13 +2,14 @@ import type { NextConfig } from "next";
 
 const api = process.env.ODYSSEY_API_URL ?? "http://127.0.0.1:8000";
 
+const dev = process.env.NODE_ENV === "development";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' ws: wss: blob: data:",
+  `connect-src 'self' blob: data:${dev ? " ws: wss:" : ""}`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -17,11 +18,14 @@ const csp = [
 ].join("; ");
 
 const config: NextConfig = {
+  // The browser tests build into their own folder, so they never replace a build that is in use.
+  distDir: process.env.ODYSSEY_DIST_DIR ?? ".next",
   reactStrictMode: true,
   poweredByHeader: false,
   devIndicators: false,
   agentRules: false,
-  // The browser talks to one origin. The API address is only known to the server.
+  // The browser talks to one origin. The API address is only known to the server. Next.js writes it into the build,
+  // so ODYSSEY_API_URL has to be set for `next build`, not only for `next start`.
   rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
   headers: async () => [
     {

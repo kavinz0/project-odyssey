@@ -321,7 +321,7 @@ export function Frames() {
         </P>
       </Example>
       <H>What is simplified</H>
-      <Limits items={["The rotation axis of the Earth is fixed: precession, nutation and polar motion are left out.", "Latitude is geocentric, not measured on the flattened ellipsoid.", "Some authors order the LVLH axes differently or point z to the Earth. Check the convention before comparing numbers with another source."]} />
+      <Limits items={["The rotation axis of the Earth is fixed: precession, nutation and polar motion are left out.", "The ground track uses geocentric latitude, which differs from the latitude on a map by up to 0.19°. The converter on the page Orbital Mechanics gives the geodetic latitude on the flattened Earth.", "Some authors order the LVLH axes differently or point z to the Earth. Check the convention before comparing numbers with another source."]} />
     </>
   );
 }

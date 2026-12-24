@@ -409,7 +409,7 @@ export function GuidancePage() {
     <Workbench
       id={tab === "mission" ? "guidance" : "guidance-other"}
       key={tab}
-      title="Guidance systems"
+      title="Guidance Systems"
       timeline={tab === "mission"}
       bar={
         <>

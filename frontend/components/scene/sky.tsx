@@ -224,12 +224,18 @@ export function Earth({ quality }: { quality: Quality }) {
 
   useEffect(() => {
     let live = true;
-    const loader = new THREE.TextureLoader();
+    // Bitmaps are decoded outside the main thread, so the page keeps responding while 8 MB of pictures arrive.
+    // WebGL cannot flip a bitmap during upload, therefore the loader does it.
+    const loader = new THREE.ImageBitmapLoader();
+    loader.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const loaded: THREE.Texture[] = [];
     const aniso = Math.min(quality === "low" ? 2 : 8, gl.capabilities.getMaxAnisotropy());
     (["uDay", "uNight", "uClouds"] as const).forEach((slot, i) => {
-      loader.load(`/textures/${TEXTURES[quality][i]}.webp`, (t) => {
-        if (!live) return t.dispose();
+      loader.load(`/textures/${TEXTURES[quality][i]}.webp`, (bitmap) => {
+        if (!live) return bitmap.close();
+        const t = new THREE.Texture(bitmap);
+        t.flipY = false;
+        t.needsUpdate = true;
         t.colorSpace = slot === "uClouds" ? THREE.NoColorSpace : THREE.SRGBColorSpace;
         t.wrapS = THREE.RepeatWrapping;
         t.anisotropy = aniso;

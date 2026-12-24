@@ -15,7 +15,7 @@ import { Plot } from "../charts/plot";
 import { TimeChart, type ChartDef } from "../charts/time-chart";
 import { OrbitForm } from "../mission/config-forms";
 import { ViewportTools } from "../mission/viewport-tools";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Button, Section, Segmented, Select, Status, Switch } from "../ui/basic";
 import { Field, NumberField, VectorField } from "../ui/fields";
 import { Tex } from "../ui/math";
@@ -542,7 +542,7 @@ export function OrbitalPage() {
   return (
     <Workbench
       id="orbital"
-      title="Orbital mechanics"
+      title="Orbital Mechanics"
       timeline={false}
       bar={
         <>

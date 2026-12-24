@@ -17,8 +17,11 @@ if (!existsSync(join(root, "frontend/node_modules"))) {
   process.exit(1);
 }
 
+// The web server drops idle connections to the API after 5 s, and uvicorn does the same by default. When both timers
+// end together, a request is sent on a closed connection and fails. The API therefore waits longer.
+const keep = ["--timeout-keep-alive", "75"];
 const children = [
-  ["api", "uv", ["run", "uvicorn", "odyssey_api.main:app", "--port", api, ...(prod ? [] : ["--reload", "--reload-dir", "backend", "--reload-dir", "simulation"])], root],
+  ["api", "uv", ["run", "uvicorn", "odyssey_api.main:app", "--port", api, ...keep, ...(prod ? [] : ["--reload", "--reload-dir", "backend", "--reload-dir", "simulation"])], root],
   ["web", "npx", ["next", prod ? "start" : "dev", "--port", web], join(root, "frontend")],
 ].map(([name, cmd, args, cwd]) => {
   const p = spawn(cmd, args, { cwd, env: { ...process.env, ODYSSEY_API_URL: process.env.ODYSSEY_API_URL ?? `http://127.0.0.1:${api}` } });

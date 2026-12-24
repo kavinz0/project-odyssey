@@ -13,8 +13,8 @@ import type { RunSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 import { useBox, Workbench } from "../analysis/workbench";
 import { ViewportTools } from "../mission/viewport-tools";
-import { Viewport } from "../scene/host";
-import { view } from "../scene/view";
+import { Viewport } from "../scene/viewport";
+import { bridge } from "../scene/bridge";
 import { Button, cx, Empty, IconButton, Modal, PaneHeader, Segmented, Select } from "../ui/basic";
 import { TextField } from "../ui/fields";
 import { Player } from "../ui/player";
@@ -45,7 +45,7 @@ function PictureDialog({ run, open, onClose, onAdd }: { run: RunSummary; open: b
         className="mt-3 flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          const src = view.capture?.("image/jpeg");
+          const src = bridge.capture?.("image/jpeg");
           if (!src) return void toast.error("The 3D view is not ready yet");
           onAdd({ src, caption: caption.trim() || `State at ${met(studio.t)} mission time.` });
           setCaption("");
@@ -122,9 +122,14 @@ export function ReportsPage() {
 
   if (runs.data && !run)
     return (
-      <Empty title="No run to report on yet" action={<Button variant="primary" onClick={() => router.push("/mission")}>Go to Mission Control</Button>}>
-        A report is written from a stored run: its configuration, its recorded history and its results.
-      </Empty>
+      <div className="flex h-full flex-col">
+        <header className="border-b bg-bg-2 px-4 py-2">
+          <h1 className="text-md">Technical Reports</h1>
+        </header>
+        <Empty title="No run to report on yet" action={<Button variant="primary" onClick={() => router.push("/mission")}>Go to Mission Control</Button>}>
+          A report is written from a stored run: its configuration, its recorded history and its results.
+        </Empty>
+      </div>
     );
 
   const save = async () => {

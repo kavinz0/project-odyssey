@@ -18,7 +18,7 @@ import {
   AXIS, GuidanceForm, LimitsForm, NavigationForm, ObjectiveForm, OrbitForm, PropagationForm, RelativeForm, SimulationForm, SpacecraftForm, type FormProps,
 } from "../mission/config-forms";
 import { ViewportTools } from "../mission/viewport-tools";
-import { Viewport } from "../scene/host";
+import { Viewport } from "../scene/viewport";
 import { Button, Confirm, cx, IconButton, Menu, Section, Segmented, Select, Status } from "../ui/basic";
 import { TextField } from "../ui/fields";
 import { Row, Rows } from "../ui/readout";
@@ -326,7 +326,7 @@ export function ScenarioBuilder() {
   return (
     <Workbench
       id="scenarios"
-      title="Scenario builder"
+      title="Scenario Builder"
       timeline={false}
       bar={
         c && (
