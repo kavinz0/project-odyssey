@@ -27,7 +27,7 @@ export function Player({ playback: p, className }: { playback: Playback; classNa
         className="slider min-w-20 flex-1"
       />
       <span className="num whitespace-nowrap">
-        {met(p.t)} <span className="text-ink-3">/ {met(p.end)}</span>
+        {met(p.t)} <span className="text-ink-3 max-sm:hidden">/ {met(p.end)}</span>
       </span>
     </div>
   );

@@ -14,7 +14,10 @@ class OrbitLine {
   line: ScreenLine;
   arrows: ScreenLine[];
   private pts = new Float64Array((N + 1) * 3);
-  constructor(color: string, opacity: number) {
+  constructor(
+    color: string,
+    private readonly opacity: number,
+  ) {
     this.line = new ScreenLine(N + 1, { color, opacity, width: 1.5, depthTest: false });
     this.arrows = [0, 1].map(() => new ScreenLine(3, { color, opacity: Math.min(1, opacity * 1.3), width: 1.5, depthTest: false }));
   }
@@ -34,6 +37,8 @@ class OrbitLine {
       const a = behindEarth(P) ? 0.1 : Math.min(1, Math.max(0, (away - clear) / (clear * 6 + 1)));
       this.line.set(i, P[0] - c[0], P[1] - c[1], P[2] - c[2], a, 0);
     }
+    // Close up the orbit is only a line to the vanishing point and over the horizon, so it steps back.
+    this.line.opacity = this.opacity * Math.min(1, 0.3 + 0.7 * Math.max(0, Math.log10(view.distance / 200) / 2));
     this.line.commit(N + 1);
     this.line.resize(view.width, view.height);
     this.arrows.forEach((a, n) => {

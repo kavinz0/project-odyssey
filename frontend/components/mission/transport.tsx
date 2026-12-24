@@ -48,7 +48,7 @@ export function Transport() {
       )}
       <div className="flex h-9 items-center gap-0.5 overflow-x-auto pr-3 pl-1.5">
         <IconButton icon={RotateCcw} label="Back to start" side="top" onClick={reset} disabled={!run} />
-        <IconButton icon={StepBack} label="Step back (,)" side="top" onClick={() => void stepBy(-1)} disabled={!run} />
+        <IconButton icon={StepBack} label="Step back (,)" side="top" className="max-sm:hidden" onClick={() => void stepBy(-1)} disabled={!run} />
         <button
           type="button"
           aria-label={mission.playing ? "Pause" : "Play"}
@@ -60,7 +60,7 @@ export function Transport() {
           {mission.playing ? waiting ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <Pause size={15} fill="currentColor" strokeWidth={0} aria-hidden /> : <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden />}
         </button>
         <IconButton icon={StepForward} label="Step forward (.)" side="top" onClick={() => void stepBy(1)} disabled={!run} />
-        <IconButton icon={SkipForward} label="Go to the last computed state" side="top" onClick={() => mission.seek(mission.end)} disabled={!run} />
+        <IconButton icon={SkipForward} label="Go to the last computed state" side="top" className="max-sm:hidden" onClick={() => mission.seek(mission.end)} disabled={!run} />
         <IconButton icon={Square} size={13} label="Stop the run" side="top" onClick={() => setStop(true)} disabled={!run || !!status?.done} />
         <span className="mx-2 flex shrink-0 items-center gap-2">
           <SpeedSelect value={mission.speed} onChange={(s) => mission.setSpeed(s)} />

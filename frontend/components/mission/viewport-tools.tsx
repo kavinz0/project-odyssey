@@ -2,7 +2,6 @@
 import { Camera, Crosshair, Layers as LayersIcon, Maximize, Minimize, RotateCcw, X } from "lucide-react";
 import { useEffect, useState, type RefObject } from "react";
 import { download, slug } from "@/lib/format";
-import { mission, useMission } from "@/lib/mission";
 import { CAMERA_MODES, LAYERS, useScene, type CameraMode } from "@/lib/scene-store";
 import { cx, IconButton, Menu, Select } from "../ui/basic";
 import { PART_INFO } from "../scene/craft/models";
@@ -53,7 +52,8 @@ export function ViewportTools({ container, modes, className }: { container: RefO
         label="Save picture"
         onClick={async () => {
           const url = view.capture?.("image/png");
-          if (url) download(await (await fetch(url)).blob(), `odyssey-${slug(useMission.getState().run?.name ?? "view")}-${Math.round(mission.t)}s.png`);
+          const { source } = useScene.getState();
+          if (url) download(await (await fetch(url)).blob(), `odyssey-${slug(source.config?.name ?? "view")}-${Math.round(source.t)}s.png`);
         }}
       />
       <IconButton

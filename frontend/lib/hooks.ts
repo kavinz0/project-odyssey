@@ -18,16 +18,16 @@ export function useMedia(query: string): boolean | null {
   );
 }
 
-/** Opens the last used run, or the newest stored one, when a page needs a run and none is loaded. */
-export function useEnsureRun(): { ready: boolean } {
+/** Opens the given run; without one, the last used or the newest stored run when none is loaded. */
+export function useEnsureRun(wanted?: string | null): { ready: boolean } {
   const run = useMission((s) => s.run);
   const loading = useMission((s) => s.loading);
   const [tried, setTried] = useState(false);
   useEffect(() => {
-    if (run || loading || tried) return;
+    if (!wanted && (run || loading || tried)) return;
     let live = true;
     void (async () => {
-      const last = lastRun.get();
+      const last = wanted ?? lastRun.get();
       let ok = last ? await useMission.getState().open(last) : false;
       if (!ok && live) {
         const newest = await api.runs().then((r) => r[0], () => undefined);

@@ -115,7 +115,7 @@ export function chartDefs(c: Scenario | null) {
       series: [{ key: "dv", label: "Δv", color: C.truth, get: col("dv") }],
     },
     gap: {
-      key: "gap", title: "Port-to-port distance", unit: "m", log: true,
+      key: "gap", title: "Port-to-port distance", unit: "m", log: true, floor: 1e-2,
       series: [{ key: "gap", label: "Gap", color: C.truth, get: col("gap") }],
     },
     lateral: {

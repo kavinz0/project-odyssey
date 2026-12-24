@@ -2,6 +2,7 @@
 import { Activity, ChartLine, PanelLeft, PanelRight, Play, SlidersHorizontal } from "lucide-react";
 import { useRef, useState } from "react";
 import { Group, Panel, Separator, usePanelRef } from "react-resizable-panels";
+import { useSearchParams } from "next/navigation";
 import { useEnsureRun, useMedia } from "@/lib/hooks";
 import { api } from "@/lib/api";
 import { mission, useMission } from "@/lib/mission";
@@ -74,7 +75,7 @@ function Start() {
 }
 
 export function MissionControl() {
-  const { ready } = useEnsureRun();
+  const { ready } = useEnsureRun(useSearchParams().get("run"));
   const wide = useMedia("(min-width: 1100px)");
   const tall = useMedia("(min-height: 780px)");
   const run = useMission((s) => s.run);

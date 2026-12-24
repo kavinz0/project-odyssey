@@ -60,8 +60,19 @@ const json = async <T>(method: string, path: string, body?: unknown, signal?: Ab
   const r = await request(method, path, body, signal);
   return (r.status === 204 ? undefined : await r.json()) as T;
 };
-const block = async (method: string, path: string, body?: unknown, signal?: AbortSignal) =>
-  parseHistory<HistoryHeader>(await (await request(method, path, body, signal)).arrayBuffer());
+const block = async (method: string, path: string, body?: unknown, signal?: AbortSignal) => {
+  for (let attempt = 0; ; attempt++) {
+    const res = await request(method, path, body, signal);
+    try {
+      return parseHistory<HistoryHeader>(await res.arrayBuffer());
+    } catch (e) {
+      if (signal?.aborted || !(e instanceof TypeError)) throw e;
+      // The connection closed inside the body. Reading again is safe; anything else is not repeated.
+      if (method === "GET" && attempt === 0) continue;
+      throw new ApiError("The connection to the simulation engine closed during a download. Try again.", 0);
+    }
+  }
+};
 
 export interface RunDetail extends RunSummary {
   config: Scenario;
@@ -148,7 +159,7 @@ export interface Reference {
   key: string;
   category: string;
   title: string;
-  authors: string[] | string;
+  authors: string[];
   year: number;
   venue?: string;
   volume?: string;
@@ -201,11 +212,11 @@ export type ReportBlock =
     }
   | { type: "image"; src: string; caption: string }
   | { type: "list"; items: string[] }
-  | { type: "references"; keys: string[]; entries?: Reference[] };
+  | { type: "references"; keys: string[]; entries: string[] };
 export interface Report {
   title: string;
   subtitle?: string;
-  sections: { key: string; title: string; blocks: ReportBlock[] }[];
+  sections: { id: string; title: string; blocks: ReportBlock[] }[];
   [key: string]: unknown;
 }
 export interface ReportRequest {
