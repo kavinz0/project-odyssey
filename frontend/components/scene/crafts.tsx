@@ -12,6 +12,46 @@ import { view } from "./view";
 let parts: Record<CraftId, ReturnType<typeof buildTarget>> | null = null;
 const getParts = () => (parts ??= { target: buildTarget(), chaser: buildChaser() });
 
+/** Middle of a part in body axes, for the camera. Null if the vehicle has no such part. */
+export function partCentre(craft: CraftId, part: string): THREE.Vector3 | null {
+  const box = new THREE.Box3();
+  for (const p of getParts()[craft]) {
+    if (p.part !== part) continue;
+    p.geometry.computeBoundingBox();
+    box.union(p.geometry.boundingBox!);
+  }
+  return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
+}
+
+/** Body axes: x along the docking port. Lengths reach out of the hull. */
+const AXES = [
+  { dir: [1, 0, 0], color: "#f3f6fc" },
+  { dir: [0, 1, 0], color: "#40c6b0" },
+  { dir: [0, 0, 1], color: "#e6d36a" },
+] as const;
+function BodyAxes({ size }: { size: number }) {
+  const on = useScene((s) => s.layers.body);
+  const geo = useMemo(() => ({ rod: new THREE.CylinderGeometry(0.045, 0.045, 1, 10).translate(0, 0.5, 0), tip: new THREE.ConeGeometry(0.16, 0.5, 14) }), []);
+  const list = useMemo(
+    () => AXES.map((a) => ({ q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...a.dir)), m: new THREE.MeshBasicMaterial({ color: a.color, depthTest: false, transparent: true, opacity: 0.95 }) })),
+    [],
+  );
+  useEffect(
+    () => () => {
+      geo.rod.dispose();
+      geo.tip.dispose();
+      list.forEach((a) => a.m.dispose());
+    },
+    [geo, list],
+  );
+  return list.map((a, i) => (
+    <group key={i} quaternion={a.q} visible={on}>
+      <mesh geometry={geo.rod} material={a.m} scale={[1, size, 1]} renderOrder={5} raycast={() => null} />
+      <mesh geometry={geo.tip} material={a.m} position={[0, size, 0]} renderOrder={5} raycast={() => null} />
+    </group>
+  ));
+}
+
 const HIGHLIGHT = new THREE.Color("#2a6fc4");
 /** Beyond this the model is smaller than a few pixels and only its marker is drawn. */
 const FAR = 6000;
@@ -90,6 +130,7 @@ function Craft({ id }: { id: CraftId }) {
           }}
         />
       ))}
+      <BodyAxes size={id === "target" ? 10 : 5.5} />
       {id === "chaser" && <Plumes />}
     </group>
   );

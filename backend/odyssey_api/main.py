@@ -264,8 +264,16 @@ def validate(config: Annotated[dict, Body()]):
 
 
 @app.post("/api/scenarios/preview")
-def preview(config: Scenario):
-    """Unpowered motion from the initial state over one orbit, in the same format as a run."""
+def preview(config: Scenario, guided: bool = False):
+    """Unpowered motion from the initial state over one orbit, in the same format as a run.
+
+    With `guided`, the first ten minutes of the scenario as it would be flown. Nothing is stored either way.
+    """
+    if guided:
+        sim = Simulator(config)
+        rows = sim.advance(min(1200, math.ceil(600 / config.timing.control_step_s)))
+        head = {"meta": sim.meta(), "status": sim.status(), "events": []}
+        return Response(binary.message(head, rows), media_type="application/octet-stream")
     period = config.orbit.period
     d = config.model_dump()
     d["objective"] = "free_drift"

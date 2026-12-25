@@ -309,6 +309,15 @@ export const TERMS = define({
     unit: "axes, no unit",
     lesson: "frames",
   },
+  bodyFrame: {
+    name: "Body axes",
+    simple: "Axes painted on the spacecraft. They turn when it turns.",
+    why: "Thrusters, sensors and the docking port are bolted to the hull, so their directions are only fixed in these axes.",
+    technical: "Fixed to each vehicle with the origin in its centre of mass, x through the docking port. A unit quaternion, scalar last, turns body components into ECI components.",
+    unit: "axes, no unit",
+    math: "\\mathbf r_{ECI}=\\mathbf q\\otimes\\mathbf r_B\\otimes\\mathbf q^{*}",
+    lesson: "frames",
+  },
   vbar: {
     name: "V-bar approach",
     simple: "Coming in along the direction of flight, from behind or from the front.",

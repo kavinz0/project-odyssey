@@ -29,7 +29,8 @@ export const LAYERS = [
   { key: "keepOut", label: "Keep-out sphere", color: "#ffb84a" },
   { key: "uncertainty", label: "3-sigma position", color: "#9a87ff" },
   { key: "vectors", label: "Velocity and thrust", color: "#248bff" },
-  { key: "axes", label: "Axes" },
+  { key: "axes", label: "Orbit axes (R, V, H)" },
+  { key: "body", label: "Body axes (x, y, z)" },
   { key: "grid", label: "Orbital plane grid" },
   { key: "labels", label: "Labels" },
 ] as const;
@@ -39,7 +40,7 @@ export type Layers = Record<LayerKey, boolean>;
 
 export const DEFAULT_LAYERS: Layers = {
   history: true, predicted: true, reference: true, distance: true, orbits: true, corridor: true, keepOut: false, uncertainty: true,
-  vectors: false, axes: true, grid: false, labels: true,
+  vectors: false, axes: true, body: false, grid: false, labels: true,
 };
 
 export type CraftId = "target" | "chaser";
@@ -54,6 +55,8 @@ interface SceneState {
   /** Changes on every request to go to the preset of the current mode. */
   resetNonce: number;
   layers: Layers;
+  /** Asks the camera to look at a part. The number changes with every request. */
+  aim: { craft: CraftId; part: string; n: number } | null;
   selection: Selection | null;
   hover: Selection | null;
   setSource: (p: Playback) => void;
@@ -62,6 +65,7 @@ interface SceneState {
   toggleLayer: (k: LayerKey) => void;
   setLayers: (p: Partial<Layers>) => void;
   select: (s: Selection | null) => void;
+  aimAt: (craft: CraftId, part: string) => void;
 }
 
 export const useScene = create<SceneState>((set) => ({
@@ -69,6 +73,7 @@ export const useScene = create<SceneState>((set) => ({
   mode: "both",
   resetNonce: 0,
   layers: DEFAULT_LAYERS,
+  aim: null,
   selection: null,
   hover: null,
   setSource: (source) => set({ source }),
@@ -77,4 +82,5 @@ export const useScene = create<SceneState>((set) => ({
   toggleLayer: (k) => set((s) => ({ layers: { ...s.layers, [k]: !s.layers[k] } })),
   setLayers: (p) => set((s) => ({ layers: { ...s.layers, ...p } })),
   select: (selection) => set({ selection }),
+  aimAt: (craft, part) => set((s) => ({ aim: { craft, part, n: (s.aim?.n ?? 0) + 1 } })),
 }));

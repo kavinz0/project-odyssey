@@ -165,6 +165,18 @@ def test_scenarios_and_validation(c):
     assert c.post("/api/scenarios", json={"name": ""}).status_code == 422
 
 
+def test_guided_preview_flies_the_first_minutes(c):
+    cfg = config("guidance-comparison")
+    before = len(c.get("/api/runs").json())
+    head, rows = binary.parse(c.post("/api/scenarios/preview?guided=true", json=cfg).content)
+    t, orient = rows[:, INDEX["t"]], rows[:, INDEX["orient"]]
+    assert 590 <= t[-1] <= 610
+    # The chaser starts with its initial attitude error and turns to the target on its own.
+    assert orient[0] > 20 and orient[-1] < 1
+    # Nothing is stored.
+    assert len(c.get("/api/runs").json()) == before
+
+
 def test_preview_matches_format(c):
     head, rows = binary.parse(c.post("/api/scenarios/preview", json=config("full-mission")).content)
     assert rows[0, INDEX["x"]] == pytest.approx(-300) and head["meta"]["period"] == pytest.approx(rows[-1, 0], rel=0.01)

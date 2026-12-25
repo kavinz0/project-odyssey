@@ -240,6 +240,8 @@ export const api = {
       "POST", "/api/scenarios/validate", c, signal,
     ),
   preview: (c: Scenario, signal?: AbortSignal) => block("POST", "/api/scenarios/preview", c, signal),
+  /** The first ten minutes of a scenario, flown with its guidance. Not stored. */
+  sample: (c: Scenario, signal?: AbortSignal) => block("POST", "/api/scenarios/preview?guided=true", c, signal),
   scenarios: () => json<SavedScenario[]>("GET", "/api/scenarios"),
   createScenario: (c: Scenario) => json<SavedScenario>("POST", "/api/scenarios", c),
   updateScenario: (id: string, c: Scenario) => json<SavedScenario>("PUT", `/api/scenarios/${id}`, c),

@@ -1,11 +1,12 @@
 # Odyssey UI redesign: progress
 
-Working branch: `redesign`. The simulation engine, its API and the database are not changed by this work.
+Working branch: `redesign`. The simulation engine and the database are not changed by this work. The API has one addition:
+`POST /api/scenarios/preview?guided=true` returns the first ten minutes of a scenario flown with guidance and stores nothing.
 Read this file first when resuming.
 
 ## Current phase
 
-Phase 2, design system and navigation.
+Phase 6, Research Lab: overview, scenario builder, model page.
 
 ## Rules for this work
 
@@ -85,26 +86,39 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 ## Phases
 
 - [x] 1 Audit
-- [ ] 2 Design system, navigation, modes
-- [ ] 3 Mission experience
-- [ ] 4 Flight
-- [ ] 5 Explanations
-- [ ] 6 Analysis, Spacecraft, Lab
+- [x] 2 Design system, navigation, modes
+- [x] 3 Mission experience
+- [x] 4 Flight
+- [x] 5 Explanations
+- [ ] 6 Analysis (done), Spacecraft (done), Lab (experiments done; overview, builder and model page open)
 - [ ] 7 Polish
 - [ ] 8 Validation
 
-## Files modified and components created
+## Files and components by phase
 
-See the commits on `redesign`; the list is filled in per phase below.
+| Phase | Main files |
+| --- | --- |
+| 2 | `components/shell/` (navigation in `nav.ts`), `lib/settings.ts` (mode), `components/missions/rings.tsx`, redirects in `next.config.ts` |
+| 3 | `lib/missions.ts` (definitions and grading), `components/missions/`, `tests/missions.test.ts`, `e2e/missions.spec.ts` |
+| 4 | `components/flight/` (flight, objective, essentials, camera bar, review), `lib/words.ts` |
+| 5 | `lib/glossary.ts`, `components/ui/explain.tsx`, `term` on rows, limit bars and charts |
+| 6 Analysis | `components/analysis/` (workbench, overview, uncertainty, constraints, experiments), `lib/insight.ts` |
+| 6 Spacecraft | `lib/craft.ts` (components, what is simulated and what is only drawn), `components/spacecraft/`, body axes and part aiming in `components/scene/` |
+| 6 Lab | `components/lab/` |
 
 ## Known issues
 
-None yet.
+* The older browser tests (`e2e/mission.spec.ts`, `pages.spec.ts`, `phone.spec.ts`) still use the labels from before the redesign.
+* Phone: the player row of the Flight page is wider than 390 px, and the camera bar covers the scale bar.
+* The enlarged chart dialog has not been checked in a browser.
 
 ## Testing results
 
-None for the redesign yet.
+* `e2e/missions.spec.ts`: 6 of 6, missions 1 to 5 flown through the interface (at the Flight commit).
+* Interface tests: 83 passed. Types and linting clean (at the Spacecraft commit).
+* Preview endpoint: 2 passed.
+* Not run yet on this branch: older browser tests, production build, complete Python tests.
 
 ## Next recommended action
 
-Tokens, five-place navigation, mode setting, routes and redirects.
+`/lab` overview, `/lab/model`, then the scenario builder.

@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { sampleAt } from "@/lib/astro/sample";
 import { OMEGA_EARTH } from "@/lib/astro/orbit";
 import { useScene, type CameraMode } from "@/lib/scene-store";
+import { partCentre } from "./crafts";
 import { view } from "./view";
 
 const DEG = Math.PI / 180;
@@ -53,6 +54,7 @@ const NOSE_Q = new THREE.Quaternion().setFromRotationMatrix(
  */
 export function CameraRig({ element }: { element: React.RefObject<HTMLElement | null> }) {
   const setThree = useThree((s) => s.set);
+  const aimed = useRef(0);
   const rig = useRef<{ now: Rig; goal: Rig; mode: CameraMode; nonce: number; k: number; from: { focus: Float64Array; q: THREE.Quaternion; dist: number; fov: number; nose: number; pan: THREE.Vector3 } }>({
     now: { az: 222 * DEG, el: 11 * DEG, zoom: 0, pan: [0, 0, 0] },
     goal: { az: 222 * DEG, el: 11 * DEG, zoom: 0, pan: [0, 0, 0] },
@@ -202,6 +204,28 @@ export function CameraRig({ element }: { element: React.RefObject<HTMLElement | 
       if (first || !sameMode) R.now.pan = [0, 0, 0];
       if (first || !sameMode) R.now.zoom = R.goal.zoom;
       if (first) Object.assign(R.now, R.goal);
+    }
+
+    const aim = useScene.getState().aim;
+    if (aim && aim.n !== aimed.current && s.valid) {
+      aimed.current = aim.n;
+      const c = partCentre(aim.craft, aim.part);
+      if (c) {
+        // The direction of the part from the vehicle's long axis, in the frame of the camera angles.
+        const off = Math.hypot(c.y, c.z);
+        const along = c.x;
+        if (off < 0.5) c.set(Math.sign(along || 1) * 1.25, 0, 0);
+        else c.set((Math.sign(along) * Math.min(Math.abs(along), off * 1.2)) / off, c.y / off, c.z / off);
+        const q = aim.craft === "target" ? s.qTarget : s.qChaser;
+        c.applyQuaternion(T.nq.set(q[0], q[1], q[2], q[3]));
+        c.applyQuaternion(T.nq.copy(view.lvlh).multiply(LVLH_TO_FRAME).invert());
+        // Never straight down an axis: from there a part has no shape.
+        const az = off < 0.5 ? Math.atan2(c.y, c.x) + 52 * DEG : Math.atan2(c.y, c.x) + 14 * DEG;
+        const el = Math.max(-42 * DEG, Math.min(48 * DEG, Math.asin(Math.max(-1, Math.min(1, c.z / c.length()))) + 10 * DEG));
+        R.goal.az = R.now.az + shortest(az - R.now.az);
+        R.goal.el = el;
+        R.goal.pan = [0, 0, 0];
+      }
     }
 
     // Damped approach to the values set by the user.
