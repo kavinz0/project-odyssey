@@ -142,15 +142,15 @@ function Review({ c, patch, check }: FormProps) {
         <Row label="Objective" value={OBJECTIVE[c.objective]} />
         <Row label="Chaser" value={vehicle} />
         <Row label="Target" value={station} />
-        {c.objective === "dock" && <Row label="Approach" value={AXIS[c.target.approach_axis]} />}
-        <Row label="Altitude" value={grouped(c.orbit.altitude_m / 1000, 1)} unit="km" />
-        <Row label="Orbital period" value={fixed(period / 60, 2)} unit="min" />
-        <Row label="Start separation" value={grouped(Math.hypot(...c.relative.position_m), 1)} unit="m" />
-        {guided && <Row label="Control law" value={ALGORITHM[c.guidance.algorithm]} />}
-        {guided && <Row label="Estimator" value={c.navigation.estimator === "raw" ? "None, raw readings" : c.navigation.sensor === "range_bearing" ? "Extended Kalman filter" : "Kalman filter"} />}
+        {c.objective === "dock" && <Row term="vbar" label="Approach" value={AXIS[c.target.approach_axis]} />}
+        <Row term="altitude" label="Altitude" value={grouped(c.orbit.altitude_m / 1000, 1)} unit="km" />
+        <Row term="period" label="Orbital period" value={fixed(period / 60, 2)} unit="min" />
+        <Row term="distance" label="Start separation" value={grouped(Math.hypot(...c.relative.position_m), 1)} unit="m" />
+        {guided && <Row term="controlLaw" label="Control law" value={ALGORITHM[c.guidance.algorithm]} />}
+        {guided && <Row term="filter" label="Estimator" value={c.navigation.estimator === "raw" ? "None, raw readings" : c.navigation.sensor === "range_bearing" ? "Extended Kalman filter" : "Kalman filter"} />}
         <Row label="Longest duration" value={duration(c.timing.duration_s)} />
         <Row label="Control steps, at most" value={grouped(steps)} />
-        <Row label="Random seed" value={String(c.seed)} />
+        <Row term="seed" label="Random seed" value={String(c.seed)} />
       </Rows>
     </>
   );

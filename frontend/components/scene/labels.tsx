@@ -64,7 +64,9 @@ export function Labels() {
       const on = layers.labels && s.valid && mode !== "dockcam";
       const unit = useSettings.getState().distanceUnit;
 
-      text(E.tn, source.targetName);
+      const pair = source.targetName === "Target";
+      text(E.tn, pair ? "Meridian" : source.targetName);
+      text(E.tk, pair ? "target" : "");
       const T = project([0, 0, 0]);
       const C = s.hasChaser ? project(s.rel) : null;
       const tr = 9 * T.scale; // apparent radius of the model, px
@@ -87,10 +89,15 @@ export function Labels() {
         put(E.c, on && C.ok && !hid && !(small && apart < 14), C.x + (cs ? (onRight ? 10 : -10) : 0), cs ? C.y : C.y - Math.min(Math.max(12, cr * 0.75), 130));
         if (E.c) E.c.dataset.side = cs ? (onRight ? "right" : "left") : "top";
         const [v, u] = fmtDistance(source.history.at("range", s.index), unit);
-        text(E.cr, `${v} ${u}`);
+        // The figure stands on the distance line when there is room for it, otherwise next to the name.
+        const line = layers.distance && T.ok && C.ok && apart > 260 && !tHidden && !hid && view.distance < 3e5;
+        put(E.d, on && line, (C.x + T.x) / 2, (C.y + T.y) / 2);
+        text(E.d1, `${v} ${u}`);
+        text(E.cr, line ? "" : `${v} ${u}`);
       } else {
         put(E.cm, false);
         put(E.c, false);
+        put(E.d, false);
       }
 
       const meta = source.meta;
@@ -145,12 +152,17 @@ export function Labels() {
         <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border-[1.5px] border-chaser" />
       </div>
       <div ref={ref("t")} style={hidden} className={tag} data-side="top">
-        <span className={`${chip} text-ink`} ref={ref("tn")} />
+        <span className={`${chip} text-ink`}>
+          <span ref={ref("tn")} /> <span className="text-ink-3" ref={ref("tk")} />
+        </span>
       </div>
       <div ref={ref("c")} style={hidden} className={tag} data-side="top">
         <span className={`${chip} text-ink`}>
-          Chaser <span className="num ml-1 text-ink-2" ref={ref("cr")} />
+          Tern <span className="text-ink-3">chaser</span> <span className="num ml-1 text-ink-2 empty:hidden" ref={ref("cr")} />
         </span>
+      </div>
+      <div ref={ref("d")} style={hidden} className="absolute top-0 left-0">
+        <span className="num absolute -translate-x-1/2 -translate-y-1/2 rounded-[2px] bg-bg/75 px-1.5 py-0.5 text-sm whitespace-nowrap text-ink" ref={ref("d1")} />
       </div>
       {["hold", "align"].map((k) => (
         <div key={k} ref={ref(k)} style={hidden} className="absolute top-0 left-0 -ml-14 w-28 text-center text-xs text-ink-2 [text-shadow:0_0_3px_#050914,0_0_3px_#050914]" />

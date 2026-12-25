@@ -19,7 +19,14 @@ function PlaceLink({ p, path }: { p: Place; path: string }) {
     >
       {active && <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 bg-chaser md:inset-x-auto md:inset-y-2 md:left-0 md:h-auto md:w-0.5" />}
       <p.icon size={20} strokeWidth={1.6} className={cx("shrink-0", active && "text-chaser-ink")} aria-hidden />
-      {p.label}
+      {p.short ? (
+        <>
+          <span className="md:hidden">{p.short}</span>
+          <span className="max-md:hidden">{p.label}</span>
+        </>
+      ) : (
+        p.label
+      )}
     </Link>
   );
 }

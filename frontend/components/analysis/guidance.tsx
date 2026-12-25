@@ -66,11 +66,11 @@ function Side() {
       {m && (
         <Section title="Whole run">
           <Rows>
-            <Row label="Tracking error, RMS" value={sig(m.rms_tracking_error_m)} unit="m" />
-            <Row label="Largest tracking error" value={sig(m.max_tracking_error_m)} unit="m" />
-            <Row label="Settling time" value={m.settling_time_s === null || m.settling_time_s === undefined ? "–" : fixed(m.settling_time_s, 0)} unit="s" title="Until the tracking error stays below 1 m" />
-            <Row label="Total Δv" value={fixed(m.delta_v_mps, 3)} unit="m/s" />
-            <Row label="Propellant" value={fixed(m.propellant_kg, 3)} unit="kg" />
+            <Row term="trackingError" label="Tracking error, RMS" value={sig(m.rms_tracking_error_m)} unit="m" />
+            <Row term="trackingError" label="Largest tracking error" value={sig(m.max_tracking_error_m)} unit="m" />
+            <Row term="settlingTime" label="Settling time" value={m.settling_time_s === null || m.settling_time_s === undefined ? "–" : fixed(m.settling_time_s, 0)} unit="s" title="Until the tracking error stays below 1 m" />
+            <Row term="deltaV" label="Total Δv" value={fixed(m.delta_v_mps, 3)} unit="m/s" />
+            <Row term="propellant" label="Propellant" value={fixed(m.propellant_kg, 3)} unit="kg" />
             <Row label="Compute time per step" value={fixed(m.guidance_mean_us, 0)} unit="µs" title="Mean time spent in the control law, on the computer that runs the engine" />
           </Rows>
         </Section>

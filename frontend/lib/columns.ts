@@ -60,3 +60,5 @@ export const PHASE_LABEL: Record<number, string> = {
   8: "Failed",
   9: "Station keeping",
 };
+/** A free drift never leaves the inactive phase of the engine, so it is named after what happens. */
+export const phaseLabel = (p: number, drift: boolean) => (p === 0 && drift ? "Free drift" : (PHASE_LABEL[p] ?? "–"));

@@ -4,7 +4,7 @@ import { mission } from "./mission";
 import type { Playback } from "./playback";
 
 export type CameraMode =
-  | "free" | "target" | "chaser" | "both" | "earth" | "relative" | "plane" | "docking" | "dockcam";
+  | "free" | "target" | "chaser" | "both" | "earth" | "relative" | "plane" | "top" | "docking" | "dockcam";
 
 export const CAMERA_MODES: { value: CameraMode; label: string; hint: string }[] = [
   { value: "free", label: "Free orbit", hint: "Around the target, pan and zoom freely" },
@@ -13,6 +13,7 @@ export const CAMERA_MODES: { value: CameraMode; label: string; hint: string }[] 
   { value: "chaser", label: "Chaser track", hint: "Follows the chaser" },
   { value: "relative", label: "Relative motion", hint: "Trajectories in the LVLH frame" },
   { value: "plane", label: "Orbital plane", hint: "Seen along the orbit normal, flight direction right" },
+  { value: "top", label: "Top-down", hint: "From above, down to the Earth, flight direction right" },
   { value: "docking", label: "Docking inspection", hint: "The two ports from the side" },
   { value: "dockcam", label: "Docking camera", hint: "Along the chaser's docking axis" },
   { value: "earth", label: "Earth overview", hint: "The whole orbit, inertial axes" },
@@ -22,6 +23,7 @@ export const LAYERS = [
   { key: "history", label: "Flown path", color: "#248bff" },
   { key: "predicted", label: "Free-drift prediction", color: "#36d8f2" },
   { key: "reference", label: "Reference path", color: "#c3cedd" },
+  { key: "distance", label: "Distance line", color: "#aab8cb" },
   { key: "orbits", label: "Orbits", color: "#40c6b0" },
   { key: "corridor", label: "Approach corridor", color: "#ffb84a" },
   { key: "keepOut", label: "Keep-out sphere", color: "#ffb84a" },
@@ -36,7 +38,7 @@ export type LayerKey = (typeof LAYERS)[number]["key"];
 export type Layers = Record<LayerKey, boolean>;
 
 export const DEFAULT_LAYERS: Layers = {
-  history: true, predicted: true, reference: true, orbits: true, corridor: true, keepOut: false, uncertainty: true,
+  history: true, predicted: true, reference: true, distance: true, orbits: true, corridor: true, keepOut: false, uncertainty: true,
   vectors: false, axes: true, grid: false, labels: true,
 };
 

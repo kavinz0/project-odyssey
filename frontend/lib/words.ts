@@ -21,4 +21,27 @@ export function place(x: number, y: number, z: number): string {
     .map((p) => `${len(p.v)} ${p.w}`)
     .join(", ");
 }
+/** A distance as it is read out loud: no more digits than the eye can follow. */
+export function brief(v: number, unit: "auto" | "m" | "km" = "auto"): [string, string] {
+  if (!Number.isFinite(v)) return ["–", "m"];
+  const a = Math.abs(v);
+  if (unit === "km" || (unit === "auto" && a >= 10_000)) return [fixed(v / 1000, a >= 1e5 ? 0 : a >= 1e4 ? 1 : 3), "km"];
+  return [a >= 100 ? grouped(v) : fixed(v, a >= 10 ? 1 : 2), "m"];
+}
 export const far = (v: number) => distance(v).join(" ");
+
+/** What the spacecraft is doing in each phase of the engine. */
+export const DOING: Record<number, string> = {
+  0: "Drifting without engines",
+  1: "Finding its position",
+  2: "Flying to the hold point",
+  3: "Flying through the corridor",
+  4: "Lining up with the port",
+  5: "Closing the last metres",
+  6: "Goal reached",
+  7: "Backing away",
+  8: "Ended without success",
+  9: "Holding its position",
+};
+/** The closing speed in a word. Below 5 mm/s the distance counts as constant. */
+export const trend = (rate: number) => (!Number.isFinite(rate) ? "" : rate < -0.005 ? "getting closer" : rate > 0.005 ? "moving apart" : "distance steady");

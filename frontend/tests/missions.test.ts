@@ -98,7 +98,7 @@ describe("grading", () => {
   it("finds the current step from the recorded state", () => {
     const m = get("first-orbit");
     const h = orbit(6000, 6300);
-    const at = (i: number) => currentStep(m, { h, i, t: i * 10, duration: 6300, config: configure(m, presets, {})!, status: null, hold: null });
+    const at = (i: number) => currentStep(m.steps, { h, i, t: i * 10, duration: 6300, config: configure(m, presets, {})!, status: null, hold: null });
     expect(at(0)).toMatchObject({ index: 0, progress: 0 });
     expect(at(75).index).toBe(0);
     expect(at(200).index).toBe(1);

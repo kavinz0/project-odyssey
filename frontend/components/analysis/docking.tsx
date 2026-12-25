@@ -145,10 +145,10 @@ function Side() {
   return (
     <>
       <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-b px-3 py-2.5">
-        <Primary label="Port to port" value={gap} unit={unit} />
-        <Primary label="Closing speed" value={fixed(h.at("closing", i), 3)} unit="m/s" tone={near && over ? "limit" : undefined} />
+        <Primary term="gap" label="Port to port" value={gap} unit={unit} />
+        <Primary term="closing" label="Closing speed" value={fixed(h.at("closing", i), 3)} unit="m/s" tone={near && over ? "limit" : undefined} />
         <Primary label={go?.label ?? "Mission time"} value={met(go?.value ?? mission.t)} unit="" />
-        <Primary label="Speed limit here" value={near ? fixed(speedLimit(c, g), 3) : "–"} unit={near ? "m/s" : ""} />
+        <Primary term="speedLimit" label="Speed limit here" value={near ? fixed(speedLimit(c, g), 3) : "–"} unit={near ? "m/s" : ""} />
       </div>
       <div className="hidden border-b p-2 lg:block">
         <Reticles />
@@ -169,10 +169,10 @@ function Side() {
       <LiveControls />
       <Section title="Geometry" defaultOpen={false}>
         <Rows>
-          <Row label="Hold point" value={fixed(c.guidance.hold_distance_m, 0)} unit="m" />
+          <Row term="holdPoint" label="Hold point" value={fixed(c.guidance.hold_distance_m, 0)} unit="m" />
           <Row label="Alignment stop" value={fixed(c.guidance.alignment_distance_m, 1)} unit="m" />
-          <Row label="Corridor half-angle" value={fixed(c.constraints.corridor_half_angle_deg, 1)} unit="deg" />
-          <Row label="Corridor radius here" value={fixed(corridor(c, g), 2)} unit="m" />
+          <Row term="corridor" label="Corridor half-angle" value={fixed(c.constraints.corridor_half_angle_deg, 1)} unit="deg" />
+          <Row term="corridor" label="Corridor radius here" value={fixed(corridor(c, g), 2)} unit="m" />
           <Row label="Target port from centre" value={fixed(c.target.port_offset_m, 2)} unit="m" />
           <Row label="Chaser port from centre" value={fixed(c.chaser.port_offset_m, 2)} unit="m" />
         </Rows>

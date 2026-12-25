@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { MissionControl } from "@/components/mission/mission-control";
+import { FlightPage } from "@/components/flight/flight";
 
-export const metadata: Metadata = { title: "Mission Control" };
+export const metadata: Metadata = { title: "Flight" };
 export default function Page() {
   return (
     <Suspense>
-      <MissionControl />
+      <FlightPage />
     </Suspense>
   );
 }

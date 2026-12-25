@@ -44,9 +44,11 @@ function MissionState() {
       <Link href="/flight" className="truncate font-medium text-ink hover:underline" title={run.name}>
         {run.name}
       </Link>
-      <Status tone={end ? state.tone : halted ? "limit" : playing ? "ok" : "neutral"} className="hidden text-ink-2 sm:inline-flex">
-        {end ? state.label : halted ? "Held at a limit" : playing ? "Simulation running" : "Paused"}
-      </Status>
+      <span className="hidden shrink-0 md:inline">
+        <Status tone={end ? state.tone : halted ? "limit" : playing ? "ok" : "neutral"} className="text-ink-2">
+          {end ? state.label : halted ? "Held at a limit" : playing ? "Simulation running" : "Paused"}
+        </Status>
+      </span>
     </div>
   );
 }
@@ -139,13 +141,12 @@ function Notices() {
   );
 }
 
-function ModeSwitch({ className }: { className?: string }) {
+function ModeSwitch() {
   const mode = useSettings((s) => s.mode);
   const set = useSettings((s) => s.set);
   return (
     <Segmented<Mode>
       label="Interface mode"
-      className={className}
       value={mode}
       onChange={(m) => set({ mode: m })}
       options={[
@@ -195,7 +196,9 @@ export function CommandBar() {
             { label: "All settings", icon: Cog, onSelect: () => router.push("/settings") },
           ]}
         />
-        <ModeSwitch className="ml-1.5 hidden sm:inline-flex" />
+        <span className="ml-1.5 hidden sm:inline">
+          <ModeSwitch />
+        </span>
       </div>
     </header>
   );

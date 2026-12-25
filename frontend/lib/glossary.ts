@@ -3,7 +3,7 @@
  * `live` reads the value from the recorded state of the current run, so an explanation shows the same number as the panel.
  */
 import { elements } from "./astro/orbit";
-import { PHASE, PHASE_LABEL } from "./columns";
+import { PHASE, phaseLabel } from "./columns";
 import { ALGORITHM, distance, fixed, grouped, met, sig } from "./format";
 import { estimationError, trackingError, velocityEstimationError, type History } from "./history";
 import type { EngineStatus, Scenario } from "./types";
@@ -30,7 +30,7 @@ export interface Term {
   live?: (x: Live) => [value: string, unit: string] | null;
 }
 
-const num = (v: number, d: number, unit: string): [string, string] | null => (Number.isFinite(v) ? [fixed(v, d), unit] : null);
+const num = (v: number, d: number, unit: string): [string, string] | null => (Number.isFinite(v) ? [Math.abs(v) >= 1000 ? grouped(v, d) : fixed(v, d), unit] : null);
 const sg = (v: number, unit: string): [string, string] | null => (Number.isFinite(v) ? [sig(v), unit] : null);
 const dist = (v: number): [string, string] | null => (Number.isFinite(v) ? distance(v) : null);
 const DEG = 180 / Math.PI;
@@ -130,7 +130,7 @@ export const TERMS = define({
     technical: "State of the guidance logic: Initializing, Rendezvous, Approach, Alignment, Validation, then Completed, Failed or Aborted.",
     unit: "no unit",
     lesson: "docking",
-    live: (x) => [PHASE_LABEL[x.h.at("phase", x.i)] ?? "–", ""],
+    live: (x) => [phaseLabel(x.h.at("phase", x.i), x.config.objective === "free_drift"), ""],
   },
   timeToGo: {
     name: "Time to go",
@@ -256,6 +256,33 @@ export const TERMS = define({
     unit: "degrees (°)",
     lesson: "elements",
     live: (x) => num((orbit(x)?.argp ?? NaN) * DEG, 3, "deg"),
+  },
+  apsides: {
+    name: "Perigee and apogee",
+    simple: "The lowest and the highest point of an orbit, measured from the surface.",
+    why: "They show at a glance how far an orbit is from a circle, and whether its low point comes close to the atmosphere.",
+    technical: "Smallest and largest distance from the centre of the Earth, minus the equatorial radius of 6378.137 km.",
+    unit: "kilometres (km)",
+    math: "h_p=a(1-e)-R_E,\\quad h_a=a(1+e)-R_E",
+    lesson: "elements",
+  },
+  energy: {
+    name: "Specific orbital energy",
+    simple: "Energy of motion and height added together, for each kilogram of the spacecraft.",
+    why: "Without engines it has to stay the same. If it drifts in the simulation, the numerical method is losing accuracy.",
+    technical: "Kinetic energy minus potential energy of the two-body problem, per unit mass. Negative for every closed orbit. With J2 switched on it oscillates slightly.",
+    unit: "megajoules per kilogram (MJ/kg)",
+    math: "\\varepsilon=\\frac{v^2}{2}-\\frac{\\mu}{r}=-\\frac{\\mu}{2a}",
+    lesson: "integration",
+  },
+  momentum: {
+    name: "Specific angular momentum",
+    simple: "A measure of how much the spacecraft turns around the Earth.",
+    why: "It fixes the plane of the orbit. A spacecraft that is close to the Earth has to move faster to keep it.",
+    technical: "Length of the cross product of position and velocity, per unit mass. Constant in the two-body problem.",
+    unit: "square kilometres per second (km²/s)",
+    math: "\\mathbf h=\\mathbf r\\times\\mathbf v",
+    lesson: "two-body",
   },
   trueAnomaly: {
     name: "True anomaly",

@@ -50,6 +50,8 @@ interface ProgressState {
   seen: string[];
   /** Last decisions per mission, so that a retry starts from them. */
   plans: Partial<{ [K in MissionId]: Values }>;
+  /** What the last counted flight brought. Not stored. */
+  news: { run: string; best: boolean; milestones: Milestone[] } | null;
   setPlan: (m: MissionId, v: Values) => void;
   /** Counts a finished flight once. Returns what is new. */
   record: (mission: MissionId, run: string, result: Result, flight: Flight | null) => { best: boolean; milestones: Milestone[] } | null;
@@ -63,6 +65,7 @@ export const useProgress = create<ProgressState>()(
       milestones: {},
       seen: [],
       plans: {},
+      news: null,
       setPlan: (m, v) => set((s) => ({ plans: { ...s.plans, [m]: v } })),
       record: (mission, run, result, flight) => {
         const s = get();
@@ -82,12 +85,13 @@ export const useProgress = create<ProgressState>()(
         };
         const records = { ...s.records, [mission]: next };
         const won = MILESTONES.filter((m) => !s.milestones[m.id] && m.test({ mission, result, flight, records, before }));
-        set({ records, seen: [...s.seen, run].slice(-300), milestones: { ...s.milestones, ...Object.fromEntries(won.map((m) => [m.id, at])) } });
-        return { best: better && !!before?.best, milestones: won };
+        const news = { best: better && !!before?.best, milestones: won };
+        set({ news: { run, ...news }, records, seen: [...s.seen, run].slice(-300), milestones: { ...s.milestones, ...Object.fromEntries(won.map((m) => [m.id, at])) } });
+        return news;
       },
-      clear: () => set({ records: {}, milestones: {}, seen: [], plans: {} }),
+      clear: () => set({ records: {}, milestones: {}, seen: [], plans: {}, news: null }),
     }),
-    { name: "odyssey.progress", version: 1 },
+    { name: "odyssey.progress", version: 1, partialize: ({ records, milestones, seen, plans }) => ({ records, milestones, seen, plans }) },
   ),
 );
 

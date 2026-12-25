@@ -60,13 +60,13 @@ function Totals() {
   return (
     <Section title="Filter performance">
       <Rows>
-        <Row label="Position error, RMS" value={sig(m.position)} unit="m" />
-        <Row label="Velocity error, RMS" value={sig(m.velocity)} unit="m/s" />
-        <Row label="Largest position error" value={sig(m.worst)} unit="m" />
-        {filtered && <Row label="Errors inside 3σ" value={fixed(100 * m.inside, 1)} unit="%" title="99.7 % expected for a consistent filter" />}
-        {filtered && <Row label="Mean NEES, expect 6" value={fixed(m.nees, 2)} title="Squared error in units of the filter's covariance, 6 states" />}
+        <Row term="estimationError" label="Position error, RMS" value={sig(m.position)} unit="m" />
+        <Row term="velocityEstimationError" label="Velocity error, RMS" value={sig(m.velocity)} unit="m/s" />
+        <Row term="estimationError" label="Largest position error" value={sig(m.worst)} unit="m" />
+        {filtered && <Row term="nav3s" label="Errors inside 3σ" value={fixed(100 * m.inside, 1)} unit="%" title="99.7 % expected for a consistent filter" />}
+        {filtered && <Row term="nees" label="Mean NEES, expect 6" value={fixed(m.nees, 2)} title="Squared error in units of the filter's covariance, 6 states" />}
         {filtered && <Row label={`Mean NIS, expect ${m.dimension}`} value={fixed(m.nis, 2)} title="Squared innovation in units of its predicted covariance, accepted measurements" />}
-        <Row label="Measurements accepted" value={grouped(m.count[1])} />
+        <Row term="measurement" label="Measurements accepted" value={grouped(m.count[1])} />
         <Row label={MEAS[2]} value={grouped(m.count[2])} />
         <Row label={MEAS[3]} value={grouped(m.count[3])} />
       </Rows>

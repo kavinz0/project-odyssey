@@ -10,6 +10,8 @@ export interface NavItem {
   hint: string;
 }
 export interface Place extends NavItem {
+  /** For the narrow bar of a phone. */
+  short?: string;
   /** Other addresses that belong to this place. */
   also?: string[];
   tabs?: NavItem[];
@@ -43,7 +45,7 @@ export const PLACES: Place[] = [
   { href: "/flight", label: "Flight", icon: Radar, hint: "Fly and watch the mission" },
   { href: "/analysis", label: "Analysis", icon: ChartSpline, hint: "Understand what happened", tabs: ANALYSIS },
   { href: "/spacecraft", label: "Spacecraft", icon: Satellite, hint: "Both vehicles, their parts and systems" },
-  { href: "/lab", label: "Research Lab", icon: FlaskConical, hint: "Build experiments and compare results", tabs: LAB },
+  { href: "/lab", label: "Research Lab", short: "Lab", icon: FlaskConical, hint: "Build experiments and compare results", tabs: LAB },
 ];
 export const SETTINGS: NavItem = { href: "/settings", label: "Settings", icon: Settings, hint: "Display, units and quality" };
 

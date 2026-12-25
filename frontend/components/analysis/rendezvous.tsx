@@ -117,9 +117,9 @@ function ApproachSection({ config }: { config: Scenario }) {
   return (
     <Section title="Closest approach">
       <Rows>
-        <Row label="If thrust stops now" value={d} unit={u} tone={inside && config.objective !== "free_drift" ? "limit" : undefined} title="Smallest distance during the next orbit, linear model" />
+        <Row term="freeDrift" label="If thrust stops now" value={d} unit={u} tone={inside && config.objective !== "free_drift" ? "limit" : undefined} title="Smallest distance during the next orbit, linear model" />
         <Row label="Reached in" value={met(next.dt)} />
-        {cov && <Row label="3σ of that distance" value={sig(3 * next.sigma)} unit="m" />}
+        {cov && <Row term="nav3s" label="3σ of that distance" value={sig(3 * next.sigma)} unit="m" />}
         <Row label="Closest so far" value={dn} unit={un} />
         <Row label="Reached at" value={met(h.at("t", k))} />
       </Rows>
@@ -140,10 +140,10 @@ function PlanSection({ config }: { config: Scenario }) {
     <Section title="Transfer plan" aside={<Status tone={plan.satisfied ? "ok" : "limit"}>{plan.satisfied ? "Meets limits" : "Best available"}</Status>}>
       <Rows>
         <Row label="Departure" value={met(plan.start_time)} />
-        <Row label="Transfer time" value={fixed(plan.transfer_time / 60, 1)} unit="min" />
-        <Row label="First burn" value={fixed(mag(plan.dv1), 3)} unit="m/s" />
-        <Row label="Arrival burn" value={fixed(mag(plan.dv2), 3)} unit="m/s" />
-        <Row label="Total" value={fixed(plan.total_dv, 3)} unit="m/s" />
+        <Row term="transferTime" label="Transfer time" value={fixed(plan.transfer_time / 60, 1)} unit="min" />
+        <Row term="deltaV" label="First burn" value={fixed(mag(plan.dv1), 3)} unit="m/s" />
+        <Row term="deltaV" label="Arrival burn" value={fixed(mag(plan.dv2), 3)} unit="m/s" />
+        <Row term="deltaV" label="Total" value={fixed(plan.total_dv, 3)} unit="m/s" />
         <Row label="Closest on the way" value={grouped(plan.min_range, 1)} unit="m" />
       </Rows>
       <Plot
@@ -189,9 +189,9 @@ function Side() {
       {Number.isFinite(s[0]) && (
         <Section title="Uncertainty of the position">
           <Rows>
-            <Row label="Radial, 3σ" mark={C.r} value={sig(3 * s[0])} unit="m" />
-            <Row label="Along-track, 3σ" mark={C.v} value={sig(3 * s[1])} unit="m" />
-            <Row label="Cross-track, 3σ" mark={C.h} value={sig(3 * s[2])} unit="m" />
+            <Row term="nav3s" label="Radial, 3σ" mark={C.r} value={sig(3 * s[0])} unit="m" />
+            <Row term="nav3s" label="Along-track, 3σ" mark={C.v} value={sig(3 * s[1])} unit="m" />
+            <Row term="nav3s" label="Cross-track, 3σ" mark={C.h} value={sig(3 * s[2])} unit="m" />
           </Rows>
         </Section>
       )}

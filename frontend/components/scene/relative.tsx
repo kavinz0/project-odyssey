@@ -27,6 +27,7 @@ class RelativeScene {
   tail = this.line(this.lvlh, 2, { color: "#248bff", width: 2 });
   prediction = this.line(this.lvlh, PRED + 1, { color: "#36d8f2", width: 1.5, opacity: 0.9, dash: [1, 2] });
   plan = this.line(this.lvlh, 260, { color: "#c3cedd", width: 1.25, opacity: 0.75, dash: [1, 2] });
+  between = this.line(this.lvlh, 2, { color: "#aab8cb", width: 1, opacity: 0.55, dash: [1, 2] });
   axes = (["r", "v", "h"] as const).map((k) => this.line(this.lvlh, 5, { color: COLORS[k], width: 1.75 }));
   velocity = this.line(this.lvlh, 5, { color: "#7ab8ff", width: 2 });
   thrust = this.line(this.lvlh, 5, { color: "#f3f6fc", width: 2 });
@@ -197,6 +198,12 @@ class RelativeScene {
     }
     this.plan.visible = layers.reference && guided && !cam;
     this.plan.setDash(px * 9, px * 14);
+
+    this.between.visible = layers.distance && !cam;
+    if (this.between.visible) {
+      setPoints(this.between, [[0, 0, 0], s.lvlh]);
+      this.between.setDash(px * 3, px * 8);
+    }
 
     const tri = Math.min(px * 78, 400);
     this.axes.forEach((l, i) => {

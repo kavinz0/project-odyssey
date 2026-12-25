@@ -210,6 +210,7 @@ export function Lighting({ scene, quality }: { scene: THREE.Scene; quality: Qual
   const gl = useThree((s) => s.gl);
   const sun = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.DirectionalLight>(null);
+  const work = useRef<THREE.DirectionalLight>(null);
   const tmp = useMemo(() => ({ v: new THREE.Vector3(), q: new THREE.Quaternion() }), []);
   useEffect(() => {
     const env = environment(gl);
@@ -245,6 +246,12 @@ export function Lighting({ scene, quality }: { scene: THREE.Scene; quality: Qual
     L.target.updateMatrixWorld();
     L.castShadow = quality !== "low" && view.distance < 400;
     F.position.set(-o[0] / r, -o[1] / r, -o[2] / r);
+    // In the Earth's shadow a weak lamp at the camera keeps the spacecraft readable, as work lights do.
+    const W = work.current;
+    if (W) {
+      W.intensity = 1.5 * (1 - lit);
+      W.position.copy(tmp.v.set(0, 0.35, 1).applyQuaternion(view.camera.quaternion));
+    }
   });
 
   const size = quality === "high" ? 2048 : 1024;
@@ -261,6 +268,7 @@ export function Lighting({ scene, quality }: { scene: THREE.Scene; quality: Qual
         <orthographicCamera attach="shadow-camera" args={[-19, 19, 19, -19, 10, 120]} />
       </directionalLight>
       <directionalLight ref={fill} color="#8fb4e8" />
+      <directionalLight ref={work} color="#e4ecf7" intensity={0} />
     </>
   );
 }

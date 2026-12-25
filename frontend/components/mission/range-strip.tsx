@@ -1,12 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PHASE_LABEL } from "@/lib/columns";
+import { phaseLabel } from "@/lib/columns";
 import { distance, met } from "@/lib/format";
 import { useTick, type Playback } from "@/lib/playback";
 import type { MissionEvent } from "@/lib/types";
 import { cx } from "../ui/basic";
 
-const H = 72;
 const PHASE_ROW = 16;
 
 const EVENT_COLOR: Record<string, string> = {
@@ -19,7 +18,7 @@ export const notable = (e: MissionEvent) => e.kind !== "advisory" && !(e.kind ==
  * Timeline whose track is the mission itself: separation on a log scale, split by phase, with events on it.
  * The part the engine has not computed yet stays empty.
  */
-export function RangeStrip({ playback, className }: { playback: Playback; className?: string }) {
+export function RangeStrip({ playback, height: H = 72, className }: { playback: Playback; height?: number; className?: string }) {
   useTick(playback);
   const canvas = useRef<HTMLCanvasElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -30,6 +29,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
   const duration = Math.max(playback.duration, h.end, 1);
   const version = h.version;
   const events = playback.events;
+  const drift = playback.config?.objective === "free_drift";
 
   useEffect(() => {
     const el = root.current!;
@@ -112,7 +112,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
           x.fillStyle = "#26384f";
           x.fillRect(Math.round(a), 0, 1, H);
         }
-        const label = PHASE_LABEL[p] ?? "";
+        const label = phaseLabel(p, drift);
         const w = x.measureText(label).width;
         if (b - a > w + 10 && a > last) {
           x.fillStyle = "#aab8cb";
@@ -141,7 +141,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
       x.fillText(s, 6, y + 7);
       lastY = y;
     }
-  }, [width, duration, version, h, events]);
+  }, [width, duration, version, h, events, H, drift]);
 
   const place = useCallback(() => {
     if (head.current) head.current.style.transform = `translateX(${((playback.t / duration) * width).toFixed(1)}px)`;
@@ -171,7 +171,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
       aria-valuemax={Math.round(duration)}
       aria-valuenow={Math.round(playback.t)}
       aria-valuetext={`${met(playback.t)} of ${met(duration)}`}
-      className={cx("relative touch-none bg-bg-3 select-none", className)}
+      className={cx("relative touch-none overflow-x-clip bg-bg-3 select-none", className)}
       style={{ height: H, cursor: "ew-resize" }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -201,7 +201,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
           <div className="pointer-events-none absolute inset-y-0 w-px bg-ink-3" style={{ left: `${(hover / duration) * 100}%` }} aria-hidden />
           <div
             className="pointer-events-none absolute bottom-full z-20 mb-1 -translate-x-1/2 rounded-sm border border-line-strong bg-surface-2 px-2 py-1 text-sm whitespace-nowrap"
-            style={{ left: `clamp(6rem, ${(hover / duration) * 100}%, calc(100% - 6rem))` }}
+            style={{ left: `clamp(8.5rem, ${(hover / duration) * 100}%, calc(100% - 8.5rem))` }}
             aria-hidden
           >
             <span className="num text-ink">{met(hover)}</span>
@@ -210,7 +210,7 @@ export function RangeStrip({ playback, className }: { playback: Playback; classN
                 <span className="num ml-3 text-ink">
                   {rv} {ru}
                 </span>
-                <span className="ml-3 text-ink-2">{PHASE_LABEL[h.at("phase", hi)]}</span>
+                <span className="ml-3 text-ink-2">{phaseLabel(h.at("phase", hi), drift)}</span>
               </>
             ) : (
               <span className="ml-3 text-ink-3">not computed yet</span>

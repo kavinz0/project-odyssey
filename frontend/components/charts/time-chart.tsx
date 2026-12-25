@@ -7,7 +7,10 @@ import { brief, download, met, sig, slug } from "@/lib/format";
 import type { History } from "@/lib/history";
 import type { Playback } from "@/lib/playback";
 import { useTick } from "@/lib/playback";
+import type { TermKey } from "@/lib/glossary";
+import { useEngineering } from "@/lib/settings";
 import { cx, Menu, Modal } from "../ui/basic";
+import { Explain, ExplainFrom } from "../ui/explain";
 import { Table } from "../ui/readout";
 
 export interface SeriesDef {
@@ -29,6 +32,10 @@ export interface SeriesDef {
 export interface ChartDef {
   key: string;
   title: string;
+  /** The entry of the glossary that the title opens. */
+  term?: TermKey;
+  /** One plain sentence on what to look for. */
+  read?: string;
   unit: string;
   series: SeriesDef[];
   log?: boolean;
@@ -42,6 +49,8 @@ export interface ChartDef {
   /** Smallest value worth showing on a log scale. */
   floor?: number;
   digits?: number;
+  /** Name of the vertical axis where the title is not it. */
+  axis?: string;
   empty?: string;
 }
 
@@ -55,6 +64,7 @@ const toList = (a: Float64Array, log?: boolean): (number | null)[] => {
 
 const INCRS = [0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 43200, 86400];
 const FONT = "11px var(--font-geist-mono), ui-monospace, monospace";
+const LABEL_FONT = "11px var(--font-geist-sans), system-ui, sans-serif";
 const INK = "#8093ac";
 
 const tick = (v: number) => {
@@ -65,6 +75,8 @@ const tick = (v: number) => {
 };
 
 const SYNC = "odyssey-time";
+/** Plots lower than this leave out the axis names; the title carries the unit. */
+const TALL = 170;
 
 /**
  * Time-history chart. `live` cuts the data at the playhead; otherwise the whole record is shown with a cursor on it.
@@ -72,7 +84,10 @@ const SYNC = "odyssey-time";
  */
 export function TimeChart({ def, playback, live = false, className, seek = true, wheel = true, height }: { def: ChartDef; playback: Playback; live?: boolean; className?: string; seek?: boolean; /** Off on pages that scroll. */ wheel?: boolean; height?: number }) {
   const tickNo = useTick(playback);
-  const box = useRef<HTMLDivElement>(null);
+  /** State, not a ref: enlarging moves the plot into a dialog, which mounts later. */
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [tall, setTall] = useState(false);
+  const engineering = useEngineering();
   const plot = useRef<uPlot | null>(null);
   const zoom = useRef<[number, number] | null>(null);
   const line = useRef<HTMLDivElement | null>(null);
@@ -116,8 +131,9 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
   }, [playback, live]);
 
   useLayoutEffect(() => {
-    const el = box.current;
+    const el = box;
     if (!el) return;
+    const axis = (label: string) => (tall ? { label, labelFont: LABEL_FONT, labelSize: 18, labelGap: 0 } : {});
     const opts: uPlot.Options = {
       width: Math.max(80, el.clientWidth),
       height: Math.max(60, el.clientHeight),
@@ -162,6 +178,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
       bands: def.series.flatMap((s, i) => (s.band ? [{ series: [i, i + 1] as [number, number], fill: s.band }] : [])),
       axes: [
         {
+          ...axis("Mission time"),
           stroke: INK, font: FONT, size: 24, gap: 4, space: 64, incrs: INCRS,
           grid: { stroke: "#18263a", width: 1 }, ticks: { show: false },
           values: (_, v) => {
@@ -171,6 +188,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
           },
         },
         {
+          ...axis(def.unit ? `${def.axis ?? def.title} (${def.unit})` : (def.axis ?? def.title)),
           stroke: INK, font: FONT, size: 50, gap: 5, space: 26,
           grid: { stroke: "#18263a", width: 1 }, ticks: { show: false },
           splits: def.log
@@ -289,7 +307,10 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
     };
     const u = new uPlot(opts, [[], ...def.series.map(() => [])] as unknown as uPlot.AlignedData, el);
     plot.current = u;
-    const ro = new ResizeObserver(() => u.setSize({ width: Math.max(80, el.clientWidth), height: Math.max(60, el.clientHeight) }));
+    const ro = new ResizeObserver(() => {
+      u.setSize({ width: Math.max(80, el.clientWidth), height: Math.max(60, el.clientHeight) });
+      setTall(el.clientHeight >= TALL);
+    });
     ro.observe(el);
     return () => {
       ro.disconnect();
@@ -298,7 +319,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
       line.current = null;
       stamp.current = null;
     };
-  }, [def, playback, seek, wheel]);
+  }, [box, tall, def, playback, seek, wheel]);
 
   useLayoutEffect(() => {
     const u = plot.current;
@@ -313,7 +334,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
       u.setScale("x", z ? { min: z[0], max: z[1] } : { min: data[0][0] ?? 0, max: Math.max(end, (data[0][0] ?? 0) + 10) });
     });
     move();
-  }, [full, n, def, hidden, move, off]);
+  }, [box, tall, full, n, def, hidden, move, off]);
 
   useEffect(() => playback.onFrame(move), [playback, move]);
 
@@ -357,9 +378,15 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
 
   const body = (
     <figure className={cx("flex min-h-0 min-w-0 flex-col", big ? "h-[60vh]" : className)} style={height && !big ? { height } : undefined}>
-      <figcaption className={cx("relative flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 pl-3", zoomed ? "pr-14" : "pr-7")}>
+      <figcaption className={cx("relative flex min-h-7 shrink-0 flex-wrap items-center gap-x-3 pl-3", zoomed ? "pr-20" : "pr-13")}>
         <span className="leading-7 font-medium whitespace-nowrap">
-          {def.title}
+          {def.term ? (
+            <ExplainFrom.Provider value={playback}>
+              <Explain term={def.term}>{def.title}</Explain>
+            </ExplainFrom.Provider>
+          ) : (
+            def.title
+          )}
           <span className="ml-1 font-normal text-ink-3">{def.unit}</span>
         </span>
         <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "@container -mt-2.5 basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
@@ -412,6 +439,17 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             <RotateCcw size={13} aria-hidden />
           </button>
         )}
+        {!big && (
+          <button
+            type="button"
+            aria-label={`Enlarge ${def.title}`}
+            title="Enlarge"
+            className="rounded-sm p-1 text-ink-3 hover:bg-surface-2 hover:text-ink"
+            onClick={() => setBig(true)}
+          >
+            <Maximize2 size={13} aria-hidden />
+          </button>
+        )}
         <Menu
           align="end"
           label={`${def.title} options`}
@@ -421,7 +459,6 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
             </button>
           }
           items={[
-            ...(big ? [] : [{ label: "Enlarge", icon: Maximize2, onSelect: () => setBig(true) }]),
             { label: "Show values as table", icon: Table2, onSelect: () => setTable(true) },
             { label: "Save picture", icon: ImageIcon, onSelect: png },
             { label: "Save values as CSV", icon: Download, onSelect: csv },
@@ -429,8 +466,9 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
         />
         </span>
       </figcaption>
+      {def.read && (big || (tall && !engineering)) && <p className="shrink-0 px-3 pb-1.5 text-sm text-ink-2">{def.read}</p>}
       <div className="relative min-h-0 flex-1">
-        <div ref={box} className="absolute inset-0" role="img" aria-label={`${def.title} over time in ${def.unit}`} />
+        <div ref={setBox} className="absolute inset-0" role="img" aria-label={`${def.title} over time in ${def.unit}`} />
         {off.count > 0 && <span className="pointer-events-none absolute top-2.5 right-5 text-xs text-ink-3">{off.count} outliers beyond the scale</span>}
         {!has && history.rows > 0 && (
           <p className="absolute inset-0 flex items-center justify-center bg-bg-2/80 px-6 text-center text-ink-3">{def.empty ?? "Not recorded in this run."}</p>

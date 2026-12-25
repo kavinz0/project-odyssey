@@ -203,25 +203,25 @@ function Now({ result, q }: { result: PropagateResult | null; q: PropagateReques
     <>
       <Section title="State" aside={<Status tone={h.at("sunlit", i) ? "limit" : "neutral"}>{h.at("sunlit", i) ? "In sunlight" : "In shadow"}</Status>}>
         <Rows>
-          <Row label="Altitude" value={grouped(h.at("talt", i) / 1000, 3)} unit="km" />
-          <Row label="Speed" value={fixed(Math.hypot(...v), 2)} unit="m/s" />
+          <Row term="altitude" label="Altitude" value={grouped(h.at("talt", i) / 1000, 3)} unit="km" />
+          <Row term="orbitalSpeed" label="Speed" value={fixed(Math.hypot(...v), 2)} unit="m/s" />
           {["Position X", "Position Y", "Position Z"].map((l, k) => <Row key={l} label={l} value={grouped(r[k] / 1000, 3)} unit="km" title="ECI" />)}
           {["Velocity X", "Velocity Y", "Velocity Z"].map((l, k) => <Row key={l} label={l} value={fixed(v[k], 2)} unit="m/s" title="ECI" />)}
         </Rows>
       </Section>
       <Section title="Orbital elements">
         <Rows>
-          <Row label="Semi-major axis" value={grouped(e.a / 1000, 3)} unit="km" />
-          <Row label="Eccentricity" value={fixed(e.e, 7)} />
-          <Row label="Inclination" value={angle(e.i)} unit="deg" />
-          <Row label="Ascending node" value={angle(e.raan)} unit={e.raan === null ? "" : "deg"} title="Not defined for an equatorial orbit" />
-          <Row label="Argument of perigee" value={angle(e.argp)} unit={e.argp === null ? "" : "deg"} title="Not defined for a circular or equatorial orbit" />
-          <Row label="True anomaly" value={angle(e.nu)} unit="deg" />
-          <Row label="Period" value={e.period ? fixed(e.period / 60, 3) : "–"} unit="min" />
-          <Row label="Perigee altitude" value={grouped(e.perigee / 1000, 2)} unit="km" />
-          <Row label="Apogee altitude" value={e.apogee === null ? "–" : grouped(e.apogee / 1000, 2)} unit="km" />
-          <Row label="Specific energy" value={fixed(e.energy / 1e6, 4)} unit="MJ/kg" />
-          <Row label="Angular momentum" value={grouped(e.h / 1e6, 1)} unit="km²/s" />
+          <Row term="semiMajorAxis" label="Semi-major axis" value={grouped(e.a / 1000, 3)} unit="km" />
+          <Row term="eccentricity" label="Eccentricity" value={fixed(e.e, 7)} />
+          <Row term="inclination" label="Inclination" value={angle(e.i)} unit="deg" />
+          <Row term="node" label="Ascending node" value={angle(e.raan)} unit={e.raan === null ? "" : "deg"} title="Not defined for an equatorial orbit" />
+          <Row term="perigee" label="Argument of perigee" value={angle(e.argp)} unit={e.argp === null ? "" : "deg"} title="Not defined for a circular or equatorial orbit" />
+          <Row term="trueAnomaly" label="True anomaly" value={angle(e.nu)} unit="deg" />
+          <Row term="period" label="Period" value={e.period ? fixed(e.period / 60, 3) : "–"} unit="min" />
+          <Row term="apsides" label="Perigee altitude" value={grouped(e.perigee / 1000, 2)} unit="km" />
+          <Row term="apsides" label="Apogee altitude" value={e.apogee === null ? "–" : grouped(e.apogee / 1000, 2)} unit="km" />
+          <Row term="energy" label="Specific energy" value={fixed(e.energy / 1e6, 4)} unit="MJ/kg" />
+          <Row term="momentum" label="Angular momentum" value={grouped(e.h / 1e6, 1)} unit="km²/s" />
         </Rows>
         {e.e < 1e-3 && <p className="mt-2 text-sm text-ink-3">The orbit is nearly circular, so the direction of perigee is sensitive to small changes.</p>}
       </Section>

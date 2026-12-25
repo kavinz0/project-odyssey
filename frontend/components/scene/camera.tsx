@@ -28,6 +28,7 @@ const PRESET: Record<CameraMode, { az: number; el: number; dist: number; fov: nu
   earth: { az: -28, el: 24, dist: 2.35e7, fov: 38 },
   relative: { az: 236, el: 26, dist: 1, fov: 34 },
   plane: { az: 270, el: 0, dist: 1, fov: 24 },
+  top: { az: 270, el: 88, dist: 1, fov: 24 },
   docking: { az: 292, el: 9, dist: 1, fov: 34 },
   dockcam: { az: 0, el: 0, dist: 1, fov: 42 },
 };
@@ -86,7 +87,7 @@ export function CameraRig({ element }: { element: React.RefObject<HTMLElement | 
     };
     const zoom = (d: number) => {
       const m = rig.current.mode;
-      const fitted = m === "both" || m === "relative" || m === "plane" || m === "docking";
+      const fitted = m === "both" || m === "relative" || m === "plane" || m === "top" || m === "docking";
       g.zoom = fitted ? Math.max(-4.5, Math.min(12, g.zoom + d)) : Math.max(Math.log(m === "earth" ? 7e6 : MIN), Math.min(Math.log(MAX), g.zoom + d));
       view.invalidate();
     };
@@ -231,13 +232,13 @@ export function CameraRig({ element }: { element: React.RefObject<HTMLElement | 
         const w = Math.min(1, 20 / Math.max(sep, 1));
         for (let i = 0; i < 3; i++) F[i] = s.rel[i] * (0.5 + 0.12 * w);
         dist *= Math.max(21, sep * 1.6 + 3);
-      } else if (mode === "relative" || mode === "plane") {
+      } else if (mode === "relative" || mode === "plane" || mode === "top") {
         const e = extent();
         T.v.set(e.c[0], e.c[1], e.c[2]).applyQuaternion(view.lvlh);
         F.set([T.v.x, T.v.y, T.v.z]);
         dist *= Math.max(30, e.r / Math.tan((p.fov * DEG) / 2) / Math.min(1, view.width / view.height)) * 1.12;
       }
-    } else if (mode === "both" || mode === "docking" || mode === "relative" || mode === "plane") dist *= 44;
+    } else if (mode === "both" || mode === "docking" || mode === "relative" || mode === "plane" || mode === "top") dist *= 44;
     dist = Math.min(MAX, Math.max(MIN, dist));
 
     if (mode === "earth") T.q.identity();

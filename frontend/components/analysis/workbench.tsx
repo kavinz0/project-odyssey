@@ -9,7 +9,7 @@ import { useEnsureRun, useMedia } from "@/lib/hooks";
 import { mission, useMission } from "@/lib/mission";
 import { usePlayback } from "@/lib/playback";
 import { refresh, useApi } from "@/lib/use-api";
-import { Handle } from "../mission/mission-control";
+import { Handle } from "../ui/handle";
 import { Transport } from "../mission/transport";
 import { Button, cx, Drawer, Empty, IconButton, Select } from "../ui/basic";
 
@@ -63,7 +63,7 @@ export function Workbench({ id, title, bar, left, right, children, timeline = tr
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">{children}</div>
       )}
-      {timeline && <Transport />}
+      {timeline && <Transport compact />}
       {!wide && drawer && (
         <Drawer open onClose={() => setDrawer(null)} title={(drawer === "left" ? left : right)!.title} side={drawer}>
           {(drawer === "left" ? left : right)!.body}

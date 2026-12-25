@@ -63,9 +63,9 @@ function Summary({ rec }: { rec: Recording }) {
         <Rows>
           <Row label="Scenario" value={<span className="font-sans">{r.scenario_name}</span>} />
           <Row label="Objective" value={<span className="font-sans">{OBJECTIVE[r.objective]}</span>} />
-          {r.objective !== "free_drift" && <Row label="Control law" value={<span className="font-sans">{[ALGORITHM[r.config.guidance.algorithm], ...laws].join(", then ")}</span>} />}
-          <Row label="Mission length" value={duration(r.t)} />
-          <Row label="Seed" value={r.seed} />
+          {r.objective !== "free_drift" && <Row term="controlLaw" label="Control law" value={<span className="font-sans">{[ALGORITHM[r.config.guidance.algorithm], ...laws].join(", then ")}</span>} />}
+          <Row term="missionTime" label="Mission length" value={duration(r.t)} />
+          <Row term="seed" label="Seed" value={r.seed} />
           <Row label="Operator commands" value={rec.commands.length} />
           <Row label="Model version" value={r.model_version} />
           <Row label="Constants" value={r.meta.constants_version} />

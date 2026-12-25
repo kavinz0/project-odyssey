@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
-import { CONSTRAINTS, PHASE, PHASE_LABEL } from "@/lib/columns";
+import { CONSTRAINTS, PHASE, phaseLabel } from "@/lib/columns";
 import { elements } from "@/lib/astro/orbit";
+import { LIMIT_TERM, type TermKey } from "@/lib/glossary";
 import { ALGORITHM, distance, duration, fixed, grouped, met, sig } from "@/lib/format";
 import { trackingError, estimationError, velocityEstimationError, type History } from "@/lib/history";
 import { useMission } from "@/lib/mission";
 import { useTick, type Playback } from "@/lib/playback";
 import { useSettings } from "@/lib/settings";
 import { PaneHeader, Section, Segmented, Status } from "../ui/basic";
+import { Explain } from "../ui/explain";
 import { LimitBar, Primary, Row, Rows } from "../ui/readout";
 import type { Scenario } from "@/lib/types";
 
@@ -38,10 +40,10 @@ export function Headline({ playback }: { playback: Playback }) {
   const go = timeToGo(h, i, playback.t, phase, status?.plan ?? null);
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-2 px-3 py-2.5">
-      <Primary label="Separation" value={r} unit={u} />
-      <Primary label="Range rate" value={fixed(h.at("rrate", i), 3)} unit="m/s" />
+      <Primary term="distance" label="Separation" value={r} unit={u} />
+      <Primary term="rangeRate" label="Range rate" value={fixed(h.at("rrate", i), 3)} unit="m/s" />
       <Primary label={go?.label ?? "Phase time"} value={go ? met(go.value) : met(playback.t)} unit="" />
-      <Primary label="Δv used" value={fixed(h.at("dv", i), 3)} unit="m/s" />
+      <Primary term="deltaV" label="Δv used" value={fixed(h.at("dv", i), 3)} unit="m/s" />
     </div>
   );
 }
@@ -68,26 +70,26 @@ function CraftState({ h, i, frame }: { h: History; i: number; frame: "lvlh" | "e
         options={[{ value: "chaser", label: "Chaser" }, { value: "target", label: "Target" }]}
       />
       <Rows>
-        <Row label="Altitude" value={grouped(h.at(who === "target" ? "talt" : "calt", i) / 1000, 3)} unit="km" />
-        <Row label="Speed" value={fixed(Math.hypot(w[0], w[1], w[2]), 2)} unit="m/s" />
+        <Row term="altitude" label="Altitude" value={grouped(h.at(who === "target" ? "talt" : "calt", i) / 1000, 3)} unit="km" />
+        <Row term="orbitalSpeed" label="Speed" value={fixed(Math.hypot(w[0], w[1], w[2]), 2)} unit="m/s" />
         {(lv ? ["Radial", "Along-track", "Cross-track"] : ["Position X", "Position Y", "Position Z"]).map((l, k) => (
-          <Row key={l} label={l} value={lv ? grouped(h.at((["x", "y", "z"] as const)[k], i), 2) : grouped(r[k] / 1000, 3)} unit={lv ? "m" : "km"} title={lv ? "LVLH, relative to the target" : "ECI"} />
+          <Row key={l} term={lv ? (["radial", "alongTrack", "crossTrack"] as const)[k] : "eci"} label={l} value={lv ? grouped(h.at((["x", "y", "z"] as const)[k], i), 2) : grouped(r[k] / 1000, 3)} unit={lv ? "m" : "km"} title={lv ? "LVLH, relative to the target" : "ECI"} />
         ))}
         {["Velocity X", "Velocity Y", "Velocity Z"].map((l, k) => (
-          <Row key={l} label={lv ? ["Radial rate", "Along-track rate", "Cross-track rate"][k] : l} value={lv ? fixed(h.at((["vx", "vy", "vz"] as const)[k], i), 4) : fixed(w[k], 2)} unit="m/s" />
+          <Row key={l} term={lv ? "relativeVelocity" : "eci"} label={lv ? ["Radial rate", "Along-track rate", "Cross-track rate"][k] : l} value={lv ? fixed(h.at((["vx", "vy", "vz"] as const)[k], i), 4) : fixed(w[k], 2)} unit="m/s" />
         ))}
       </Rows>
       {e && (
         <>
           <h4 className="mt-2 mb-0.5 text-sm text-ink-3">Osculating elements</h4>
           <Rows>
-            <Row label="Semi-major axis" value={grouped(e.a / 1000, 3)} unit="km" />
-            <Row label="Eccentricity" value={fixed(e.e, 6)} />
-            <Row label="Inclination" value={ang(e.i)} unit={angle} />
-            <Row label="Ascending node" value={ang(e.raan)} unit={angle} />
-            <Row label="Arg. of perigee" value={ang(e.argp)} unit={angle} />
-            <Row label="True anomaly" value={ang(e.nu)} unit={angle} />
-            <Row label="Period" value={fixed((e.period ?? NaN) / 60, 2)} unit="min" />
+            <Row term="semiMajorAxis" label="Semi-major axis" value={grouped(e.a / 1000, 3)} unit="km" />
+            <Row term="eccentricity" label="Eccentricity" value={fixed(e.e, 6)} />
+            <Row term="inclination" label="Inclination" value={ang(e.i)} unit={angle} />
+            <Row term="node" label="Ascending node" value={ang(e.raan)} unit={angle} />
+            <Row term="perigee" label="Arg. of perigee" value={ang(e.argp)} unit={angle} />
+            <Row term="trueAnomaly" label="True anomaly" value={ang(e.nu)} unit={angle} />
+            <Row term="period" label="Period" value={fixed((e.period ?? NaN) / 60, 2)} unit="min" />
           </Rows>
         </>
       )}
@@ -99,12 +101,12 @@ export function RelativeSection({ h, i }: { h: History; i: number }) {
   return (
     <Section title="Relative navigation">
       <Rows>
-        <Row label="Radial" mark="#c9803a" value={grouped(h.at("x", i), 3)} unit="m" />
-        <Row label="Along-track" mark="#3e8fe0" value={grouped(h.at("y", i), 3)} unit="m" />
-        <Row label="Cross-track" mark="#b7689c" value={grouped(h.at("z", i), 3)} unit="m" />
-        <Row label="Radial rate" mark="#c9803a" value={fixed(h.at("vx", i), 4)} unit="m/s" />
-        <Row label="Along-track rate" mark="#3e8fe0" value={fixed(h.at("vy", i), 4)} unit="m/s" />
-        <Row label="Cross-track rate" mark="#b7689c" value={fixed(h.at("vz", i), 4)} unit="m/s" />
+        <Row term="radial" label="Radial" mark="#c9803a" value={grouped(h.at("x", i), 3)} unit="m" />
+        <Row term="alongTrack" label="Along-track" mark="#3e8fe0" value={grouped(h.at("y", i), 3)} unit="m" />
+        <Row term="crossTrack" label="Cross-track" mark="#b7689c" value={grouped(h.at("z", i), 3)} unit="m" />
+        <Row term="relativeVelocity" label="Radial rate" mark="#c9803a" value={fixed(h.at("vx", i), 4)} unit="m/s" />
+        <Row term="relativeVelocity" label="Along-track rate" mark="#3e8fe0" value={fixed(h.at("vy", i), 4)} unit="m/s" />
+        <Row term="relativeVelocity" label="Cross-track rate" mark="#b7689c" value={fixed(h.at("vz", i), 4)} unit="m/s" />
       </Rows>
     </Section>
   );
@@ -117,12 +119,12 @@ export function EstimationSection({ h, i, config }: { h: History; i: number; con
   return (
     <Section title="Estimation">
       <Rows>
-        <Row label="Filter" value={config.navigation.estimator === "raw" ? "Raw" : config.navigation.sensor === "range_bearing" ? "Extended Kalman" : "Kalman"} />
-        <Row label="Position error" value={sig(err)} unit="m" title="Estimate minus true state. Known only in simulation." />
-        <Row label="Velocity error" value={sig(velocityEstimationError(h)[i])} unit="m/s" />
-        <Row label="3σ, largest axis" value={sig(late)} unit="m" tone={err > late * 1.8 ? "limit" : undefined} />
-        <Row label="NEES, 6 states" value={fixed(h.at("nees", i), 2)} title="Expected mean 6 for a consistent filter" />
-        <Row label="Last reading" value={Number.isFinite(ms) ? (MEAS[ms] ?? "–") : "–"} />
+        <Row term="filter" label="Filter" value={config.navigation.estimator === "raw" ? "Raw" : config.navigation.sensor === "range_bearing" ? "Extended Kalman" : "Kalman"} />
+        <Row term="estimationError" label="Position error" value={sig(err)} unit="m" title="Estimate minus true state. Known only in simulation." />
+        <Row term="velocityEstimationError" label="Velocity error" value={sig(velocityEstimationError(h)[i])} unit="m/s" />
+        <Row term="nav3s" label="3σ, largest axis" value={sig(late)} unit="m" tone={err > late * 1.8 ? "limit" : undefined} />
+        <Row term="nees" label="NEES, 6 states" value={fixed(h.at("nees", i), 2)} title="Expected mean 6 for a consistent filter" />
+        <Row term="measurement" label="Last reading" value={Number.isFinite(ms) ? (MEAS[ms] ?? "–") : "–"} />
       </Rows>
     </Section>
   );
@@ -135,12 +137,12 @@ export function GuidanceSection({ h, i, config, algorithm }: { h: History; i: nu
   return (
     <Section title="Guidance">
       <Rows>
-        <Row label="Control law" value={algorithm} />
-        <Row label="Tracking error" value={sig(trackingError(h)[i])} unit="m" />
-        <Row label="Thrust" value={fixed(a * m, 1)} unit="N" />
-        <Row label="Share of largest thrust" value={fixed((a / max) * 100, 1)} unit="%" />
-        <Row label="Δv used" value={fixed(h.at("dv", i), 3)} unit="m/s" />
-        <Row label="Propellant used" value={fixed(config.chaser.mass_kg - m, 2)} unit="kg" />
+        <Row term="controlLaw" label="Control law" value={algorithm} />
+        <Row term="trackingError" label="Tracking error" value={sig(trackingError(h)[i])} unit="m" />
+        <Row term="thrust" label="Thrust" value={fixed(a * m, 1)} unit="N" />
+        <Row term="thrust" label="Share of largest thrust" value={fixed((a / max) * 100, 1)} unit="%" />
+        <Row term="deltaV" label="Δv used" value={fixed(h.at("dv", i), 3)} unit="m/s" />
+        <Row term="propellant" label="Propellant used" value={fixed(config.chaser.mass_kg - m, 2)} unit="kg" />
       </Rows>
     </Section>
   );
@@ -159,7 +161,7 @@ export function ConstraintSection({ h, i, violations }: { h: History; i: number;
     >
       <div>
         {CONSTRAINTS.map((c) => (
-          <LimitBar key={c.key} label={c.label} share={h.at(c.key, i)} />
+          <LimitBar key={c.key} term={LIMIT_TERM[c.key]} label={c.label} share={h.at(c.key, i)} />
         ))}
       </div>
       <p className="mt-1 text-sm text-ink-3">
@@ -171,6 +173,7 @@ export function ConstraintSection({ h, i, violations }: { h: History; i: number;
 
 export interface DockCheck {
   label: string;
+  term: TermKey;
   value: string;
   limit: string;
   unit: string;
@@ -180,21 +183,21 @@ export interface DockCheck {
 export function dockChecks(h: History, i: number, c: Scenario): DockCheck[] {
   const d = c.docking;
   const v = (k: Parameters<History["at"]>[0]) => h.at(k, i);
-  const row = (label: string, x: number, lim: number, unit: string, digits: number): DockCheck => ({
-    label, value: fixed(x, digits), limit: `≤ ${lim}`, unit, ok: Number.isFinite(x) ? x <= lim : null,
+  const row = (label: string, term: TermKey, x: number, lim: number, unit: string, digits: number): DockCheck => ({
+    label, term, value: fixed(x, digits), limit: `≤ ${lim}`, unit, ok: Number.isFinite(x) ? x <= lim : null,
   });
   const closing = v("closing");
   return [
-    row("Lateral offset", v("lateral"), d.lateral_tolerance_m, "m", 3),
+    row("Lateral offset", "lateralOffset", v("lateral"), d.lateral_tolerance_m, "m", 3),
     {
-      label: "Closing speed", value: fixed(closing, 3), limit: `${d.min_closing_speed_mps}–${d.max_closing_speed_mps}`, unit: "m/s",
+      label: "Closing speed", term: "contactSpeed", value: fixed(closing, 3), limit: `${d.min_closing_speed_mps}–${d.max_closing_speed_mps}`, unit: "m/s",
       ok: Number.isFinite(closing) ? closing >= d.min_closing_speed_mps && closing <= d.max_closing_speed_mps : null,
     },
-    row("Lateral speed", v("latspeed"), d.max_lateral_speed_mps, "m/s", 4),
-    row("Orientation error", v("orient"), d.orientation_tolerance_deg, "deg", 2),
-    row("Roll error", Math.abs(v("roll")), d.roll_tolerance_deg, "deg", 2),
-    row("Angular rate", v("angrate"), d.max_angular_rate_dps, "deg/s", 3),
-    row("Navigation 3σ", v("nav3s"), d.max_navigation_3sigma_m, "m", 3),
+    row("Lateral speed", "lateralSpeed", v("latspeed"), d.max_lateral_speed_mps, "m/s", 4),
+    row("Orientation error", "orientation", v("orient"), d.orientation_tolerance_deg, "deg", 2),
+    row("Roll error", "roll", Math.abs(v("roll")), d.roll_tolerance_deg, "deg", 2),
+    row("Angular rate", "angularRate", v("angrate"), d.max_angular_rate_dps, "deg/s", 3),
+    row("Navigation 3σ", "nav3s", v("nav3s"), d.max_navigation_3sigma_m, "m", 3),
   ];
 }
 
@@ -205,7 +208,7 @@ export function DockingSection({ h, i, config, defaultOpen = true }: { h: Histor
   return (
     <Section title="Docking" defaultOpen={defaultOpen}>
       <Rows>
-        <Row label="Port-to-port distance" value={gap} unit={unit} />
+        <Row term="gap" label="Port-to-port distance" value={gap} unit={unit} />
       </Rows>
       <ul className="mt-1">
         {dockChecks(h, i, config).map((d) => (
@@ -213,7 +216,9 @@ export function DockingSection({ h, i, config, defaultOpen = true }: { h: Histor
             <Status tone={d.ok === null || (!d.ok && !near) ? "neutral" : d.ok ? "ok" : "limit"}>
               <span className="sr-only">{d.ok ? "Inside" : "Outside"}</span>
             </Status>
-            <span className="min-w-0 flex-1 truncate text-ink-3">{d.label}</span>
+            <span className="min-w-0 flex-1 truncate text-ink-3">
+              <Explain term={d.term}>{d.label}</Explain>
+            </span>
             <span className="num text-ink">{d.value}</span>
             <span className="num w-26 text-right text-sm whitespace-nowrap text-ink-3">
               {d.limit} {d.unit}
@@ -253,7 +258,7 @@ export function Telemetry({ playback }: { playback: Playback }) {
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="border-b">
           <div className="flex items-center justify-between px-3 pt-2.5">
-            <Status tone={phase === 8 ? "fail" : phase === 7 ? "limit" : phase === 6 ? "ok" : "chaser"}>{PHASE_LABEL[phase] ?? "Inactive"}</Status>
+            <Status tone={phase === 8 ? "fail" : phase === 7 ? "limit" : phase === 6 ? "ok" : "chaser"}>{phaseLabel(phase, !guided)}</Status>
             <span className="text-sm text-ink-3">{status?.plan && phase === PHASE.rendezvous ? `Arc of ${duration(status.plan.transfer_time)}` : ""}</span>
           </div>
           <Headline playback={playback} />

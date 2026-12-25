@@ -3,7 +3,7 @@
  * Everything that is judged here comes from the finished run: the engine flies it, this file only compares numbers.
  */
 import { PHASE } from "./columns";
-import { duration, fixed, met } from "./format";
+import { duration, fixed, grouped, met } from "./format";
 import type { TermKey } from "./glossary";
 import type { History } from "./history";
 import type { CameraMode, Layers } from "./scene-store";
@@ -189,7 +189,7 @@ const CROSS: Step = {
     const d = toHold(x.h, x.hold);
     return Math.min(0.99, clamp(1 - d[x.i] / d[0]));
   },
-  reading: (x) => (x.hold ? `${fixed(Math.hypot(x.h.at("x", x.i) - x.hold[0], x.h.at("y", x.i) - x.hold[1], x.h.at("z", x.i) - x.hold[2]), 0)} m to the hold point` : ""),
+  reading: (x) => (x.hold ? `${grouped(Math.hypot(x.h.at("x", x.i) - x.hold[0], x.h.at("y", x.i) - x.hold[1], x.h.at("z", x.i) - x.hold[2]))} m to the hold point` : ""),
 };
 const CORRIDOR: Step = {
   id: "corridor",
@@ -227,6 +227,37 @@ const CONTACT: Step = {
   },
   reading: (x) => `${fixed(Math.max(0, x.h.at("gap", x.i)), 2)} m left at ${fixed(x.h.at("closing", x.i), 3)} m/s`,
 };
+
+const STOP: Step = {
+  id: "stop",
+  title: "Hold still",
+  text: "Stay at the hold point with less than 0.1 m/s for 20 seconds.",
+  why: "Only a spacecraft that has really stopped may ask for permission to come closer.",
+  term: "relativeVelocity",
+  progress: (x) => (phase(x) === PHASE.completed ? 1 : 0),
+  reading: (x) => `${fixed(Math.hypot(x.h.at("vx", x.i), x.h.at("vy", x.i), x.h.at("vz", x.i)), 2)} m/s relative speed`,
+};
+const DRIFT: Step = {
+  id: "drift",
+  title: "Watch the free drift",
+  text: "No engine runs. Gravity alone moves both spacecraft.",
+  why: "Seen from the target, a drifting spacecraft follows a curve and not a straight line.",
+  term: "freeDrift",
+  progress: (x) => clamp(x.t / x.duration),
+  reading: (x) => `${met(Math.max(0, x.duration - x.t))} left`,
+};
+const KEEP: Step = {
+  id: "keep",
+  title: "Hold the position",
+  text: "Stay at one place next to the target until the time is over.",
+  why: "Orbital motion pulls the spacecraft away all the time, so holding still needs small corrections.",
+  term: "trackingError",
+  progress: (x) => clamp(x.t / x.duration),
+  reading: (x) => `${met(Math.max(0, x.duration - x.t))} left`,
+};
+/** Steps of a run that is not one of the missions. */
+export const stepsFor = (c: Scenario): Step[] =>
+  c.objective === "free_drift" ? [DRIFT] : c.objective === "station_keeping" ? [FIX, KEEP] : c.objective === "dock" ? [FIX, CROSS, CORRIDOR, ALIGN, CONTACT] : [FIX, CROSS, STOP];
 
 const transfer = (initial: number): Choice => ({
   id: "transfer",
@@ -267,7 +298,7 @@ const docked = (f: Flight): Criterion => ({
   ok: f.outcome === "docked",
 });
 const most = (id: string, label: string, term: TermKey, v: number | null | undefined, limit: number, unit: string, digits: number): Criterion => ({
-  id, label, term, value: `${fixed(v, digits)} ${unit}`, goal: `At most ${fixed(limit, digits)} ${unit}`, ok: v !== null && v !== undefined && v <= limit,
+  id, label, term, value: `${digits ? fixed(v, digits) : grouped(v ?? NaN)} ${unit}`, goal: `At most ${fixed(limit, digits)} ${unit}`, ok: v !== null && v !== undefined && v <= limit,
 });
 const mark = (label: string, v: number | null | undefined, digits: number, unit: string): Result["score"] =>
   v === null || v === undefined || !Number.isFinite(v) ? null : { label, value: v, shown: `${fixed(v, digits)} ${unit}` };
@@ -401,7 +432,7 @@ export const MISSIONS: Mission[] = [
         why: "Tern is lower, so it goes around faster. Nothing is pushing it.",
         term: "alongTrack",
         progress: (x) => clamp((6000 + x.h.at("y", x.i)) / 3000),
-        reading: (x) => `${fixed(Math.abs(x.h.at("y", x.i)), 0)} m behind`,
+        reading: (x) => `${grouped(Math.abs(x.h.at("y", x.i)))} m behind`,
       },
       {
         id: "pass",
@@ -413,7 +444,7 @@ export const MISSIONS: Mission[] = [
           const c = closest(x.h);
           return x.h.at("y", x.i) < -3000 ? 0 : clamp((4000 - c[x.i]) / 3200);
         },
-        reading: (x) => `Closest so far ${fixed(closest(x.h)[x.i], 0)} m`,
+        reading: (x) => `Closest so far ${grouped(closest(x.h)[x.i])} m`,
       },
       {
         id: "orbit",
@@ -431,10 +462,10 @@ export const MISSIONS: Mission[] = [
       return {
         goals: [
           most("within", "Closest pass", "distance", d, 800, "m", 0),
-          { id: "clear", label: "Safe distance", term: "keepOut", value: `${fixed(d, 0)} m`, goal: "At least 300 m", ok: d !== null && d >= 300 },
+          { id: "clear", label: "Safe distance", term: "keepOut", value: `${grouped(d ?? NaN)} m`, goal: "At least 300 m", ok: d !== null && d >= 300 },
         ],
         precision: [most("p700", "Closest pass", "distance", d, 700, "m", 0), most("p660", "Closest pass", "distance", d, 660, "m", 0)],
-        summary: `Starting ${fixed(dh, 0)} m below, Tern came as close as ${fixed(d, 0)} m.`,
+        summary: `Starting ${fixed(dh, 0)} m below, Tern came as close as ${grouped(d ?? NaN)} m.`,
         advice:
           d === null
             ? "Let the simulation run to its end."
@@ -492,15 +523,7 @@ export const MISSIONS: Mission[] = [
     steps: [
       FIX,
       CROSS,
-      {
-        id: "stop",
-        title: "Hold still",
-        text: "Stay at the hold point with less than 0.1 m/s for 20 seconds.",
-        why: "Only a spacecraft that has really stopped may ask for permission to come closer.",
-        term: "relativeVelocity",
-        progress: (x) => (phase(x) === PHASE.completed ? 1 : 0),
-        reading: (x) => `${fixed(Math.hypot(x.h.at("vx", x.i), x.h.at("vy", x.i), x.h.at("vz", x.i)), 2)} m/s relative speed`,
-      },
+      STOP,
     ],
     judge: (f) => {
       const m = f.metrics;
@@ -747,11 +770,11 @@ export function evaluate(m: Mission, f: Flight, presets: Preset[]): Result {
 }
 
 /** The step the flight is in: the first that is not complete. Steps are latched by the phase or by running extremes. */
-export function currentStep(m: Mission, x: Look): { index: number; progress: number; total: number } {
-  const p = m.steps.map((s) => s.progress(x));
+export function currentStep(steps: Step[], x: Look): { index: number; progress: number; total: number } {
+  const p = steps.map((s) => s.progress(x));
   const k = p.findIndex((v) => v < 1);
-  const index = k < 0 ? m.steps.length - 1 : k;
-  return { index, progress: p[index], total: (index + p[index]) / m.steps.length };
+  const index = k < 0 ? steps.length - 1 : k;
+  return { index, progress: p[index], total: (index + p[index]) / steps.length };
 }
 export const isOver = (x: Look) => ended(phase(x));
 
