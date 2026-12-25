@@ -14,7 +14,7 @@ import { PartInfo, ViewportTools } from "../mission/viewport-tools";
 import { Viewport } from "../scene/viewport";
 import { Section, Segmented, Status } from "../ui/basic";
 import { Row, Rows } from "../ui/readout";
-import { CELL, Cells, RunGate, RunSelect, useBox, Workbench } from "./workbench";
+import { CELL, Cells, RunGate, RunSelect, useBox, useDepth, Workbench } from "./workbench";
 
 const HORIZON = 240;
 
@@ -199,34 +199,51 @@ function Side() {
   );
 }
 
+/** Rows below the fold of the grid. */
+const LOW = "h-[17rem] lg:h-[15rem]";
+
 export function RendezvousPage() {
   const config = usePlayback(mission, (p) => p.config);
   const defs = useMemo(() => chartDefs(config), [config]);
   const [view, setView] = useState<"xy" | "yz" | "near">("xy");
   const box = useBox();
+  const depth = useDepth();
+  const free = config?.objective === "free_drift";
   return (
-    <Workbench id="rendezvous" title="Rendezvous Analysis" bar={
+    <Workbench id="rendezvous" title="Relative motion" about={{
+        ask: "Why does Tern fly in curves?",
+        text: "Both spacecraft race around the Earth, but the pictures here move with Meridian. Seen from there, every orbit difference turns into a loop. Left and right is behind and ahead, up is away from the Earth.",
+        lesson: "relative-motion",
+      }} bar={
         <>
           <RunSelect />
           <Segmented
             label="Trajectory plot"
             value={view}
             onChange={setView}
-            options={[{ value: "xy", label: "Orbital plane" }, { value: "yz", label: "From above" }, { value: "near", label: "Near target" }]}
+            options={[{ value: "xy", label: "From the side" }, { value: "yz", label: "From above" }, { value: "near", label: "Near target" }]}
           />
+          {depth.control}
         </>
-      } right={{ title: "Analysis pane", body: <Side /> }}>
+      } right={{ title: "Prediction and planning", body: <Side /> }}>
       <RunGate>
-        <Cells className="lg:grid-cols-3 lg:grid-rows-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <Cells className="lg:grid-cols-3 lg:grid-rows-[minmax(17rem,1.25fr)_minmax(15rem,1fr)]">
           <div ref={box} className="relative h-[22rem] lg:col-span-3 lg:h-auto">
             <Viewport source={mission} mode="relative" className="h-full w-full">
               <ViewportTools container={box} modes={["relative", "plane", "both", "chaser"]} />
               <PartInfo />
             </Viewport>
           </div>
-          <TrajectoryPlot className={CELL} plane={view === "yz" ? "yz" : "xy"} near={view === "near"} />
-          <TimeChart def={defs.separation} playback={mission} className={CELL} />
-          <TimeChart def={config?.objective === "free_drift" ? defs.cwError : defs.rangeRate} playback={mission} className={CELL} />
+          <TrajectoryPlot className={`${CELL} ${depth.all ? "" : "lg:col-span-2"}`} plane={view === "yz" ? "yz" : "xy"} near={view === "near"} />
+          <TimeChart def={free ? defs.separationLinear : defs.separation} playback={mission} className={CELL} />
+          {depth.all && (
+            <>
+              <TimeChart def={defs.rangeRate} playback={mission} className={CELL} />
+              <TimeChart def={defs.position} playback={mission} className={LOW} />
+              <TimeChart def={defs.velocity} playback={mission} className={LOW} />
+              <TimeChart def={defs.cwError} playback={mission} className={LOW} />
+            </>
+          )}
         </Cells>
       </RunGate>
     </Workbench>

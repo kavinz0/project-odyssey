@@ -542,7 +542,12 @@ export function OrbitalPage() {
   return (
     <Workbench
       id="orbital"
-      title="Orbital Mechanics"
+      title="Orbital mechanics"
+      about={{
+        ask: "What shapes an orbit?",
+        text: "Six numbers describe it completely. Open the settings, change the altitude or the eccentricity, and see how the speed and the period follow.",
+        lesson: "elements",
+      }}
       timeline={false}
       bar={
         <>

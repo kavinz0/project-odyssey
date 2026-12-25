@@ -2,7 +2,8 @@
 import { useMemo, useState } from "react";
 import { covarianceEllipse } from "@/lib/analysis";
 import { fixed, grouped, sig } from "@/lib/format";
-import { estimationError, velocityEstimationError, type History } from "@/lib/history";
+import type { History } from "@/lib/history";
+import { filterTotals } from "@/lib/insight";
 import { mission } from "@/lib/mission";
 import { usePlayback, useTick } from "@/lib/playback";
 import type { Scenario } from "@/lib/types";
@@ -14,45 +15,14 @@ import { EstimationSection, MEAS } from "../mission/telemetry";
 import { Section, Segmented } from "../ui/basic";
 import { Row, Rows } from "../ui/readout";
 import { DraftPane } from "./draft-pane";
-import { CELL, Cells, RunGate, RunSelect, Workbench } from "./workbench";
-
-const finite = (a: Float64Array) => a.filter(Number.isFinite);
-const mean = (a: Float64Array) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN);
-const rms = (a: Float64Array) => Math.sqrt(mean(finite(a).map((v) => v * v)));
-
-/** Totals over every sample computed so far. */
-function totals(h: History, c: Scenario) {
-  const e = estimationError(h);
-  const s3 = h.col("nav3s");
-  const st = h.col("mstat");
-  const count = [0, 0, 0, 0];
-  for (const v of st) if (v >= 0 && v <= 3) count[v]++;
-  // Component errors against the filter's own 3-sigma, over all three axes.
-  let inside = 0;
-  let n = 0;
-  for (const [t, x, s] of [["x", "ex", "sx"], ["y", "ey", "sy"], ["z", "ez", "sz"]] as const) {
-    const [a, b, d] = [h.col(t), h.col(x), h.col(s)];
-    for (let i = 0; i < a.length; i++) {
-      if (!Number.isFinite(d[i]) || !Number.isFinite(b[i])) continue;
-      n++;
-      if (Math.abs(a[i] - b[i]) <= 3 * d[i]) inside++;
-    }
-  }
-  // The gate removes outliers on purpose, so the expected mean applies to accepted measurements.
-  const [nees, nis] = [finite(h.col("nees")), finite(h.col("nis").filter((_, i) => st[i] === 1))];
-  return {
-    position: rms(e), velocity: rms(velocityEstimationError(h)), worst: finite(e).reduce((m, v) => Math.max(m, v), 0),
-    sigma: finite(s3).at(-1) ?? NaN, inside: n ? inside / n : NaN, nees: mean(nees), nis: mean(nis), count,
-    dimension: c.navigation.sensor === "relative_state" ? 6 : 3,
-  };
-}
+import { CELL, Cells, RunGate, RunSelect, useDepth, Workbench } from "./workbench";
 
 function Totals() {
   const version = usePlayback(mission, (p) => p.history.version);
   const config = usePlayback(mission, (p) => p.config);
   const m = useMemo(() => {
     void version;
-    return config ? totals(mission.history, config) : null;
+    return config ? filterTotals(mission.history) : null;
   }, [version, config]);
   if (!m || !config) return null;
   const taken = m.count[1] + m.count[2] + m.count[3];
@@ -65,7 +35,7 @@ function Totals() {
         <Row term="estimationError" label="Largest position error" value={sig(m.worst)} unit="m" />
         {filtered && <Row term="nav3s" label="Errors inside 3σ" value={fixed(100 * m.inside, 1)} unit="%" title="99.7 % expected for a consistent filter" />}
         {filtered && <Row term="nees" label="Mean NEES, expect 6" value={fixed(m.nees, 2)} title="Squared error in units of the filter's covariance, 6 states" />}
-        {filtered && <Row label={`Mean NIS, expect ${m.dimension}`} value={fixed(m.nis, 2)} title="Squared innovation in units of its predicted covariance, accepted measurements" />}
+        {filtered && <Row term="nis" label={`Mean NIS, expect ${config.navigation.sensor === "relative_state" ? 6 : 3}`} value={fixed(m.nis, 2)} title="Squared innovation in units of its predicted covariance, accepted measurements" />}
         <Row term="measurement" label="Measurements accepted" value={grouped(m.count[1])} />
         <Row label={MEAS[2]} value={grouped(m.count[2])} />
         <Row label={MEAS[3]} value={grouped(m.count[3])} />
@@ -77,7 +47,8 @@ function Totals() {
   );
 }
 
-function Side() {
+/** State of the estimator at the playhead and over the flight. */
+export function EstimatorSide() {
   useTick(mission);
   const c = mission.config;
   if (!c || !mission.history.rows || c.objective === "free_drift") return null;
@@ -92,10 +63,10 @@ function Side() {
         <Section title="Uncertainty now, 3σ">
           <Rows>
             {["Radial", "Along-track", "Cross-track"].map((l, k) => (
-              <Row key={l} label={l} mark={[C.r, C.v, C.h][k]} value={sig(s[k])} unit="m" />
+              <Row key={l} term="nav3s" label={l} mark={[C.r, C.v, C.h][k]} value={sig(s[k])} unit="m" />
             ))}
             {["Radial rate", "Along-track rate", "Cross-track rate"].map((l, k) => (
-              <Row key={l} label={l} mark={[C.r, C.v, C.h][k]} value={sig(s[k + 3])} unit="m/s" />
+              <Row key={l} term="nav3s" label={l} mark={[C.r, C.v, C.h][k]} value={sig(s[k + 3])} unit="m/s" />
             ))}
           </Rows>
         </Section>
@@ -113,7 +84,8 @@ function innovation(c: Scenario | null, k: 1 | 2 | 3): ChartDef {
   const [v, s] = [`n${k}`, `ns${k}`] as ["n1", "ns1"];
   const get = (col: "n1" | "ns1", m: number, tag: string) => (h: History) => h.derived(`${col}${tag}${f}`, () => h.col(col).map((x) => x * m * f));
   return {
-    key: `innovation${k}`, title: `${names[k - 1]} innovation`, unit: angular ? "deg" : "m", robust: true,
+    key: `innovation${k}`, title: `${names[k - 1]} innovation`, term: "measurement",
+    read: "The difference between a reading and what the filter expected. Dots inside the band are normal noise.", unit: angular ? "deg" : "m", robust: true,
     empty: c?.navigation.estimator === "raw" ? "The raw estimator has no innovation." : "No measurement yet.",
     series: [
       { key: "hi", label: "+3σ", color: C.bandEdge, width: 1, get: get(s, 3, "hi"), quiet: true, band: C.band },
@@ -124,7 +96,7 @@ function innovation(c: Scenario | null, k: 1 | 2 | 3): ChartDef {
 }
 
 /** Truth, measurements and estimate in the orbital plane. "Follow" keeps a small window around the chaser. */
-function Compare({ follow, className }: { follow: boolean; className?: string }) {
+function Paths({ follow, className }: { follow: boolean; className?: string }) {
   useTick(mission);
   const version = usePlayback(mission, (p) => p.history.version);
   const h = mission.history;
@@ -145,7 +117,7 @@ function Compare({ follow, className }: { follow: boolean; className?: string })
   return (
     <Plot
       className={className}
-      title="Truth, measurements, estimate"
+      title="True, measured and estimated path"
       unit="m"
       x="along-track"
       y="radial"
@@ -178,7 +150,7 @@ function Compare({ follow, className }: { follow: boolean; className?: string })
 }
 
 /** Recent errors of the estimate against the filter's 3-sigma ellipse, both around the true position. */
-function ErrorEllipse({ className }: { className?: string }) {
+export function ErrorEllipse({ className }: { className?: string }) {
   const version = usePlayback(mission, (p) => Math.floor(p.t / 20) + p.history.epoch * 1e6);
   const h = mission.history;
   const spread = () => {
@@ -215,39 +187,49 @@ function ErrorEllipse({ className }: { className?: string }) {
   );
 }
 
+export const FILTER_PANE = { title: "Sensor and filter", body: <DraftPane title="Sensor and filter" sections={[{ title: "Settings of the next run", body: (f) => <NavigationForm {...f} /> }]} /> };
+
 export function NavigationPage() {
   const config = usePlayback(mission, (p) => p.config);
   const defs = useMemo(() => chartDefs(config), [config]);
-  const [kind, setKind] = useState<"position" | "velocity">("position");
   const [view, setView] = useState<"follow" | "all">("follow");
   const inn = useMemo(() => ([1, 2, 3] as const).map((k) => innovation(config, k)), [config]);
-  const errors = kind === "position" ? [defs.errX, defs.errY, defs.errZ] : [defs.errVx, defs.errVy, defs.errVz];
+  const depth = useDepth();
   return (
     <Workbench
       id="navigation"
-      title="Navigation & Estimation"
+      title="Navigation"
+      about={{
+        ask: "How does Tern know where it is?",
+        text: "Its sensor readings jump around, so a filter combines them with the laws of motion. The dots are readings, the dashed line is the result, and the solid line is where Tern really was.",
+        lesson: "kalman",
+      }}
       bar={
         <>
           <RunSelect />
-          <Segmented label="Path shown" value={view} onChange={setView} options={[{ value: "follow", label: "Follow chaser" }, { value: "all", label: "Whole path" }]} />
-          <Segmented label="Error shown" value={kind} onChange={setKind} options={[{ value: "position", label: "Position" }, { value: "velocity", label: "Velocity" }]} />
+          <Segmented label="Path shown" value={view} onChange={setView} options={[{ value: "follow", label: "Follow Tern" }, { value: "all", label: "Whole path" }]} />
+          {depth.control}
         </>
       }
-      left={{ title: "Sensor and filter", body: <DraftPane title="Sensor and filter" sections={[{ title: "Settings of the next run", body: (f) => <NavigationForm {...f} /> }]} /> }}
-      right={{ title: "Estimator state", body: <Side /> }}
+      left={FILTER_PANE}
+      right={{ title: "Estimator state", body: <EstimatorSide /> }}
     >
       <RunGate need="guided">
-        <Cells className="lg:grid-cols-6 lg:grid-rows-[minmax(14rem,1.35fr)_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)]">
-          <Compare follow={view === "follow"} className={`${CELL} lg:col-span-4`} />
-          <ErrorEllipse className={`${CELL} lg:col-span-2`} />
-          {errors.map((d) => (
-            <TimeChart key={d.key} def={d} playback={mission} className={`${CELL} lg:col-span-2`} />
-          ))}
-          {inn.map((d) => (
-            <TimeChart key={d.key} def={d} playback={mission} className={`${CELL} lg:col-span-2`} />
-          ))}
-          <TimeChart def={defs.nis} playback={mission} className={`${CELL} lg:col-span-3`} />
-          <TimeChart def={defs.nees} playback={mission} className={`${CELL} lg:col-span-3`} />
+        <Cells className={depth.all ? "lg:grid-cols-6 lg:grid-rows-[minmax(16rem,1.35fr)_minmax(13rem,1fr)]" : "lg:grid-cols-6 lg:grid-rows-[minmax(16rem,1.4fr)_minmax(14rem,1fr)]"}>
+          <Paths follow={view === "follow"} className={`${CELL} lg:col-span-6`} />
+          {depth.all ? (
+            <>
+              <div className="grid gap-px bg-line! *:bg-bg-2 lg:col-span-6 lg:grid-cols-6">
+                <TimeChart def={defs.estimation} playback={mission} className={`${CELL} lg:col-span-3`} />
+                <TimeChart def={defs.velocityEstimation} playback={mission} className={`${CELL} lg:col-span-3`} />
+              </div>
+              {inn.map((d) => (
+                <TimeChart key={d.key} def={d} playback={mission} className="h-[17rem] lg:col-span-2 lg:h-[15rem]" />
+              ))}
+            </>
+          ) : (
+            <TimeChart def={defs.estimation} playback={mission} className={`${CELL} lg:col-span-6`} />
+          )}
         </Cells>
       </RunGate>
     </Workbench>

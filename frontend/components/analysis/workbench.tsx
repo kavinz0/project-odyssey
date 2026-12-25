@@ -1,17 +1,42 @@
 "use client";
 import { PanelLeft, PanelRight, Play } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Group, Panel, usePanelRef } from "react-resizable-panels";
 import { api } from "@/lib/api";
 import { runState, when } from "@/lib/format";
 import { useEnsureRun, useMedia } from "@/lib/hooks";
 import { mission, useMission } from "@/lib/mission";
 import { usePlayback } from "@/lib/playback";
+import { useEngineering } from "@/lib/settings";
 import { refresh, useApi } from "@/lib/use-api";
 import { Handle } from "../ui/handle";
 import { Transport } from "../mission/transport";
-import { Button, cx, Drawer, Empty, IconButton, Select } from "../ui/basic";
+import { Button, cx, Drawer, Empty, IconButton, Segmented, Select } from "../ui/basic";
+
+/** What a page is about, in a question and one or two plain sentences. Shown in Guided mode. */
+export interface About {
+  ask: string;
+  text: string;
+  lesson?: string;
+}
+
+/** Guided mode starts with the charts that answer the question; everything else is one click away. */
+export function useDepth() {
+  const engineering = useEngineering();
+  const [more, setMore] = useState(false);
+  return {
+    all: engineering || more,
+    control: engineering ? null : (
+      <Segmented
+        label="Charts shown"
+        value={more ? "all" : "main"}
+        onChange={(v) => setMore(v === "all")}
+        options={[{ value: "main", label: "Main charts" }, { value: "all", label: "All charts" }]}
+      />
+    ),
+  };
+}
 
 interface Side {
   title: string;
@@ -20,29 +45,55 @@ interface Side {
 }
 
 /** Page frame of the analysis tools: a bar, up to two side panes, the work area and the shared timeline. */
-export function Workbench({ id, title, bar, left, right, children, timeline = true }: { id: string; title: string; bar?: ReactNode; left?: Side; right?: Side; children: ReactNode; timeline?: boolean }) {
+export function Workbench({ id, title, about, bar, left, right, children, timeline = true, open = false }: { id: string; title: string; about?: About; bar?: ReactNode; left?: Side; right?: Side; children: ReactNode; timeline?: boolean; /** The left pane is the point of the page, so it is open in both modes. */ open?: boolean }) {
   const wide = useMedia("(min-width: 1100px)");
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const l = usePanelRef();
   const r = usePanelRef();
-  const flip = (p: typeof l) => () => (p.current?.isCollapsed() ? p.current.expand() : p.current?.collapse());
+  const flip = (p: typeof l) => () => {
+    const c = p.current;
+    if (!c) return;
+    if (!c.isCollapsed()) return c.collapse();
+    c.expand();
+    // A pane that started closed has no earlier size to go back to.
+    if (c.getSize().inPixels < 260) c.resize(p === l ? 300 : 312);
+  };
+  const engineering = useEngineering();
   if (wide === null) return null;
+  const toggle = ({ icon, side, title: name, act }: { icon: typeof PanelLeft; side: Side; title: string; act: () => void }) =>
+    engineering ? (
+      <IconButton icon={icon} label={side.title} onClick={act} />
+    ) : (
+      <Button size="sm" icon={icon} title={side.title} onClick={act}>
+        {name}
+      </Button>
+    );
   const pane = (s: Side) => <div className="pane h-full overflow-auto">{s.body}</div>;
   return (
     <div className="flex h-full flex-col bg-bg">
       <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b bg-bg-2 py-1.5 pr-1.5 pl-3">
-        <h1 className="text-md whitespace-nowrap">{title}</h1>
-        <div className="order-last flex w-full min-w-0 flex-wrap items-center gap-2 md:order-none md:w-auto md:flex-1">{bar}</div>
-        <div className="ml-auto flex gap-0.5">
-          {left && <IconButton icon={PanelLeft} label={left.title} onClick={wide ? flip(l) : () => setDrawer("left")} />}
-          {right && <IconButton icon={PanelRight} label={right.title} onClick={wide ? flip(r) : () => setDrawer("right")} />}
+        <h1 className="sr-only">{title}</h1>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{bar}</div>
+        <div className={cx("ml-auto flex", engineering ? "gap-0.5" : "gap-2 pr-1.5")}>
+          {left && toggle({ icon: PanelLeft, side: left, title: "Settings", act: wide ? flip(l) : () => setDrawer("left") })}
+          {right && toggle({ icon: PanelRight, side: right, title: "Readings", act: wide ? flip(r) : () => setDrawer("right") })}
         </div>
       </header>
+      {about && !engineering && (
+        <p className="shrink-0 border-b bg-bg-2 px-3 py-2.5 text-ink-2">
+          <span className="font-medium text-ink">{about.ask}</span> {about.text}{" "}
+          {about.lesson && (
+            <Link href={`/lab/learn/${about.lesson}`} className="whitespace-nowrap text-link hover:underline">
+              Read the lesson
+            </Link>
+          )}
+        </p>
+      )}
       {wide ? (
-        <Group orientation="horizontal" className="min-h-0 flex-1" id={`${id}-columns`}>
+        <Group orientation="horizontal" className="min-h-0 flex-1" key={engineering ? "e" : "g"} id={`${id}-columns-${engineering ? "e" : "g"}`}>
           {left && (
             <>
-              <Panel id="left" panelRef={l} defaultSize={left.size ?? 300} minSize={250} maxSize={440} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
+              <Panel id="left" panelRef={l} defaultSize={engineering || open ? (left.size ?? 300) : 0} minSize={250} maxSize={440} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
                 {pane(left)}
               </Panel>
               <Handle />
@@ -54,7 +105,7 @@ export function Workbench({ id, title, bar, left, right, children, timeline = tr
           {right && (
             <>
               <Handle />
-              <Panel id="right" panelRef={r} defaultSize={right.size ?? 312} minSize={260} maxSize={480} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
+              <Panel id="right" panelRef={r} defaultSize={engineering ? (right.size ?? 312) : 0} minSize={260} maxSize={480} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
                 {pane(right)}
               </Panel>
             </>
@@ -111,6 +162,11 @@ export function RunGate({ need, children }: { need?: "guided"; children: ReactNo
   const rows = usePlayback(mission, (p) => p.history.rows > 0);
   const presets = useApi("presets", api.presets, 1e9);
   const { launch } = useMission.getState();
+  // A stored flight opens at its start. To analyse it, its end says more; the timeline still leads anywhere.
+  const finished = run && rows && run.status === "finished" ? run.id : null;
+  useEffect(() => {
+    if (finished && mission.t === 0 && !mission.playing) mission.seek(Infinity);
+  }, [finished]);
   if (run && rows) {
     if (need === "guided" && run.objective === "free_drift")
       return (

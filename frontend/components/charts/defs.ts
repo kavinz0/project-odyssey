@@ -142,11 +142,11 @@ export function chartDefs(c: Scenario | null) {
       series: [{ key: "e", label: "CW prediction minus truth", color: C.reference, get: (h) => h.distance(["x", "y", "z"], ["cwpx", "cwpy", "cwpz"]) }],
     },
     nis: {
-      key: "nis", title: "Innovation, normalised (NIS)", term: "nis", read: "Each dot is one measurement. Dots scattered around the expected value mean the filter judges its sensors correctly.", unit: "", zeroBased: true, robust: true, empty: unguided, digits: 3,
+      key: "nis", title: "Innovation, normalised (NIS)", axis: "NIS", term: "nis", read: "Each dot is one measurement. Dots scattered around the expected value mean the filter judges its sensors correctly.", unit: "", zeroBased: true, robust: true, empty: unguided, digits: 3,
       series: [{ key: "nis", label: "Per measurement", color: C.measured, points: true, get: col("nis") }],
     },
     nees: {
-      key: "nees", title: "Estimation error, normalised (NEES)", term: "nees", read: "A check of honesty: if the line stays under the dashed bound nearly all the time, the filter is no more certain than it should be.", unit: "", zeroBased: true, empty: unguided, digits: 3,
+      key: "nees", title: "Estimation error, normalised (NEES)", axis: "NEES", term: "nees", read: "A check of honesty: if the line stays under the dashed bound nearly all the time, the filter is no more certain than it should be.", unit: "", zeroBased: true, empty: unguided, digits: 3,
       limits: [{ value: 14.45, label: "95 % upper bound" }],
       series: [{ key: "nees", label: "NEES, 6 states", color: C.estimate, get: col("nees") }],
     },

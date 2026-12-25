@@ -245,11 +245,15 @@ export function DockingPage() {
   const rows = usePlayback(mission, (p) => p.history.rows > 0);
   const other = rows && objective !== "dock";
   return (
-    <Workbench id="docking" title="Docking Simulator" bar={<RunSelect />} right={other ? undefined : { title: "Docking status", body: <Side /> }} timeline={!other}>
+    <Workbench id="docking" title="Docking" about={{
+        ask: "What has to be right at the moment of contact?",
+        text: "Five values at once: speed, sideways offset, sideways speed, pointing and roll. The two charts show how speed and offset shrink while the gap between the ports closes from right to left.",
+        lesson: "docking",
+      }} bar={<RunSelect />} right={other ? undefined : { title: "Docking status", body: <Side /> }} timeline={!other}>
       <RunGate>
         {other ? (
           <Empty title="This run does not dock" action={<RunSelect />}>
-            Its objective ends before the final approach. Choose a run with the docking objective, or launch one from Mission Control.
+            Its objective ends before the final approach. Choose a run with the docking objective, or fly the docking mission.
           </Empty>
         ) : (
           <Cells className="lg:grid-cols-3 lg:grid-rows-[minmax(20rem,2.4fr)_minmax(11rem,1fr)]">
