@@ -121,7 +121,7 @@ export function SettingsPage() {
             <Row label="Saved scenarios" value={overview.data?.stats.scenarios ?? "–"} />
           </Rows>
           <p className="text-ink-3">
-            Runs are deleted one by one or in groups on the page <Link href="/lab/results" className="text-link hover:underline">Mission Results</Link>.
+            Runs are deleted one by one or in groups on the page <Link href="/lab/results" className="text-link hover:underline">Results</Link>.
           </p>
         </Group>
 

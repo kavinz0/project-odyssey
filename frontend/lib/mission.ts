@@ -17,7 +17,7 @@ interface MissionState {
   /** Computing to the end without waiting for the playhead. */
   rushing: boolean;
   error: string | null;
-  /** Scenario being edited in Mission Control. It becomes a run on launch. */
+  /** Scenario being edited on the Flight page. It becomes a run on launch. */
   draft: Scenario | null;
   draftSource: string;
   setDraft: (c: Scenario, source?: string) => void;

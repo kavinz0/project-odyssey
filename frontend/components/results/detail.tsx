@@ -169,7 +169,7 @@ export function ResultPage({ id }: { id: string }) {
         {r && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => act.openInMission(r)}>
-              <Radar size={14} aria-hidden /> Open in Mission Control
+              <Radar size={14} aria-hidden /> Open in Flight
             </Button>
             <Button size="sm" onClick={() => router.push(`/lab/reports?run=${id}`)}>
               <FileText size={14} aria-hidden /> Write report

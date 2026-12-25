@@ -231,7 +231,7 @@ export function DockingSection({ h, i, config, defaultOpen = true }: { h: Histor
   );
 }
 
-/** Right-hand pane of Mission Control. Every number is read from the recorded state at the playhead. */
+/** All telemetry of a run. Every number is read from the recorded state at the playhead. */
 export function Telemetry({ playback }: { playback: Playback }) {
   useTick(playback);
   const status = useMission((s) => s.status);

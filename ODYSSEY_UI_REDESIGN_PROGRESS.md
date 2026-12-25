@@ -6,7 +6,7 @@ Read this file first when resuming.
 
 ## Current phase
 
-Phase 6, Research Lab: overview, scenario builder, model page.
+Phase 7, polish: phone layouts, motion, performance.
 
 ## Rules for this work
 
@@ -90,7 +90,7 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 - [x] 3 Mission experience
 - [x] 4 Flight
 - [x] 5 Explanations
-- [ ] 6 Analysis (done), Spacecraft (done), Lab (experiments done; overview, builder and model page open)
+- [x] 6 Analysis, Spacecraft, Research Lab
 - [ ] 7 Polish
 - [ ] 8 Validation
 
@@ -104,13 +104,12 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 | 5 | `lib/glossary.ts`, `components/ui/explain.tsx`, `term` on rows, limit bars and charts |
 | 6 Analysis | `components/analysis/` (workbench, overview, uncertainty, constraints, experiments), `lib/insight.ts` |
 | 6 Spacecraft | `lib/craft.ts` (components, what is simulated and what is only drawn), `components/spacecraft/`, body axes and part aiming in `components/scene/` |
-| 6 Lab | `components/lab/` |
+| 6 Lab | `components/lab/` (overview, experiments with plans in the address, model page), `lib/model.ts`, `components/scenarios/` (three stages, start drawn to scale) |
 
 ## Known issues
 
 * The older browser tests (`e2e/mission.spec.ts`, `pages.spec.ts`, `phone.spec.ts`) still use the labels from before the redesign.
 * Phone: the player row of the Flight page is wider than 390 px, and the camera bar covers the scale bar.
-* The enlarged chart dialog has not been checked in a browser.
 
 ## Testing results
 
@@ -121,4 +120,4 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 
 ## Next recommended action
 
-`/lab` overview, `/lab/model`, then the scenario builder.
+Phone layout of Flight, frame rate and render counts, reduced motion. Then update the older browser tests and run everything.

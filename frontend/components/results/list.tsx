@@ -71,7 +71,7 @@ export function ResultsPage() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-bg-2 px-4 py-2">
-        <h1 className="mr-auto text-lg">Mission Results</h1>
+        <h1 className="mr-auto text-lg">Results</h1>
         <label className="flex h-7 w-60 items-center gap-2 rounded-sm border border-line-strong bg-bg px-2 focus-within:border-primary max-sm:w-full">
           <Search size={13} className="text-ink-3" aria-hidden />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Name, scenario or seed" aria-label="Search runs" className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-3" />
@@ -109,7 +109,7 @@ export function ResultsPage() {
           <div className="grid gap-2 p-4">{[...Array(8)].map((_, i) => <div key={i} className="skeleton h-7" />)}</div>
         ) : !runs.data.length ? (
           <Empty title="No results yet" action={<Button variant="primary" onClick={() => router.push("/lab/scenarios")}>Build a scenario</Button>}>
-            Every run is stored with its full history as soon as it starts. Launch an example from Mission Control or build your own scenario.
+            Every run is stored with its full history as soon as it starts. Fly a mission, or build your own scenario.
           </Empty>
         ) : !list.length ? (
           <Empty title="No run matches" action={<Button onClick={() => (setText(""), setOutcome("all"), setObjective("all"))}>Clear the filters</Button>}>
@@ -173,7 +173,7 @@ export function ResultsPage() {
                         }
                         items={[
                           { label: "Open result", onSelect: () => router.push(`/lab/results/${r.id}`) },
-                          { label: "Open in Mission Control", onSelect: () => act.openInMission(r) },
+                          { label: "Open in Flight", onSelect: () => act.openInMission(r) },
                           { label: "Write a report", onSelect: () => router.push(`/lab/reports?run=${r.id}`) },
                           { label: "Export CSV", onSelect: () => void exportCsv(r) },
                           { label: "Export configuration", onSelect: () => void exportJson(r) },

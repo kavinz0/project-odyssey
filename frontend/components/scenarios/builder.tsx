@@ -1,15 +1,16 @@
 "use client";
-import { ArrowLeft, ArrowRight, Copy, EllipsisVertical, FilePlus, FolderOpen, Play, Save, Trash2 } from "lucide-react";
+import { Check as Tick, ChevronRight, Copy, EllipsisVertical, FilePlus, FolderOpen, Play, Save, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { api } from "@/lib/api";
-import { ALGORITHM, duration, fixed, grouped, OBJECTIVE, when } from "@/lib/format";
+import { ALGORITHM, distance, duration, fixed, grouped, OBJECTIVE, when } from "@/lib/format";
 import { History } from "@/lib/history";
 import { useScenarioCheck } from "@/lib/hooks";
 import { useMission } from "@/lib/mission";
+import { useEngineering } from "@/lib/settings";
 import { Playback, usePlayback } from "@/lib/playback";
 import type { Problem, SavedScenario, Scenario } from "@/lib/types";
 import { refresh, useApi } from "@/lib/use-api";
@@ -19,10 +20,11 @@ import {
 } from "../mission/config-forms";
 import { ViewportTools } from "../mission/viewport-tools";
 import { Viewport } from "../scene/viewport";
-import { Button, Confirm, cx, IconButton, Menu, Section, Segmented, Select, Status } from "../ui/basic";
+import { Button, Confirm, cx, IconButton, Menu, Status, Switch } from "../ui/basic";
 import { TextField } from "../ui/fields";
 import { Row, Rows } from "../ui/readout";
 import { useBox, Workbench } from "../analysis/workbench";
+import { StartSketch } from "./sketch";
 
 interface Builder {
   config: Scenario | null;
@@ -90,9 +92,24 @@ function usePreview(c: Scenario | null, valid: boolean) {
   return error;
 }
 
-const STEPS: { key: string; title: string; hint: string; paths: string[]; body: (f: FormProps) => React.ReactNode }[] = [
+const chaserName = (c: Scenario) => CHASERS.find((v) => v.id === vehicleId(CHASERS, c.chaser))?.label ?? "Custom chaser";
+const targetName = (c: Scenario) => TARGETS.find((v) => v.id === vehicleId(TARGETS, c.target))?.label ?? "Custom target";
+const far = (m: number) => distance(m).join(" ");
+const estimator = (c: Scenario) => (c.navigation.estimator === "raw" ? "raw readings" : c.navigation.sensor === "range_bearing" ? "extended Kalman filter" : "Kalman filter");
+
+interface Group {
+  key: string;
+  title: string;
+  hint: string;
+  paths: string[];
+  /** The present choice in a few words, so that a closed group still says something. */
+  now: (c: Scenario) => string;
+  body: (f: FormProps) => React.ReactNode;
+}
+const GROUPS: Group[] = [
   {
-    key: "spacecraft", title: "Spacecraft", hint: "Choose the two vehicles and what the mission should achieve.", paths: ["objective", "target", "chaser"],
+    key: "spacecraft", title: "Goal and spacecraft", hint: "What the flight should achieve, and with which two vehicles.", paths: ["objective", "target", "chaser"],
+    now: (c) => `${OBJECTIVE[c.objective]}, ${chaserName(c)}`,
     body: (f) => (
       <>
         <ObjectiveForm {...f} />
@@ -100,11 +117,24 @@ const STEPS: { key: string; title: string; hint: string; paths: string[]; body: 
       </>
     ),
   },
-  { key: "orbit", title: "Target orbit", hint: "The orbit of the target. The linear relative-motion model needs it to be close to circular.", paths: ["orbit", "epoch"], body: (f) => <OrbitForm {...f} /> },
-  { key: "relative", title: "Relative start", hint: "Where the chaser is when the simulation begins, seen from the target.", paths: ["relative"], body: (f) => <RelativeForm {...f} /> },
-  { key: "navigation", title: "Navigation", hint: "What the sensor measures, how noisy it is and how the state is estimated.", paths: ["navigation"], body: (f) => <NavigationForm {...f} /> },
   {
-    key: "guidance", title: "Guidance and limits", hint: "How the chaser follows its path, and the limits it is checked against.", paths: ["guidance", "constraints", "docking"],
+    key: "orbit", title: "Orbit of Meridian", hint: "A higher orbit takes longer. Planning works best when the orbit is close to a circle.", paths: ["orbit", "epoch"],
+    now: (c) => `${grouped(c.orbit.altitude_m / 1000)} km, eccentricity ${fixed(c.orbit.eccentricity, 4)}`,
+    body: (f) => <OrbitForm {...f} />,
+  },
+  {
+    key: "relative", title: "Where Tern starts", hint: "Position and speed of Tern, seen from Meridian.", paths: ["relative"],
+    now: (c) => `${far(Math.hypot(...c.relative.position_m))} from Meridian`,
+    body: (f) => <RelativeForm {...f} />,
+  },
+  {
+    key: "navigation", title: "Navigation", hint: "What the sensor measures, how noisy it is, and what turns its readings into an estimate.", paths: ["navigation"],
+    now: (c) => `${c.navigation.sensor === "range_bearing" ? "Range and angles" : "Position and velocity"}, ${estimator(c)}`,
+    body: (f) => <NavigationForm {...f} />,
+  },
+  {
+    key: "guidance", title: "Guidance and limits", hint: "How Tern follows its path, and the limits it is checked against.", paths: ["guidance", "constraints", "docking"],
+    now: (c) => (c.objective === "free_drift" ? "None, the flight is unpowered" : `${ALGORITHM[c.guidance.algorithm]}, hold at ${far(c.guidance.hold_distance_m)}`),
     body: (f) => (
       <>
         <GuidanceForm {...f} />
@@ -114,7 +144,8 @@ const STEPS: { key: string; title: string; hint: string; paths: string[]; body: 
     ),
   },
   {
-    key: "simulation", title: "Simulation", hint: "Numerical method, forces, step size and duration.", paths: ["dynamics", "timing", "seed"],
+    key: "simulation", title: "Time and method", hint: "How long the flight may take, the random seed, and how the engine computes it.", paths: ["dynamics", "timing", "seed"],
+    now: (c) => `${duration(c.timing.duration_s)} at most, seed ${c.seed}`,
     body: (f) => (
       <>
         <SimulationForm {...f} />
@@ -123,16 +154,14 @@ const STEPS: { key: string; title: string; hint: string; paths: string[]; body: 
       </>
     ),
   },
-  { key: "review", title: "Review", hint: "Check the scenario, give it a name, then save or launch it.", paths: ["name", "description"], body: (f) => <Review {...f} /> },
 ];
+const STAGES = ["Scenario", "Parameters", "Review"] as const;
 
 const belongs = (p: Problem, paths: string[]) => paths.some((k) => p.path === k || p.path.startsWith(`${k}.`));
 
 function Review({ c, patch, check }: FormProps) {
   const period = 2 * Math.PI * Math.sqrt((6378137 + c.orbit.altitude_m) ** 3 / 3.986004418e14);
   const steps = c.timing.duration_s / c.timing.control_step_s;
-  const vehicle = CHASERS.find((v) => v.id === vehicleId(CHASERS, c.chaser))?.label ?? "Custom chaser";
-  const station = TARGETS.find((v) => v.id === vehicleId(TARGETS, c.target))?.label ?? "Custom target";
   const guided = c.objective !== "free_drift";
   return (
     <>
@@ -140,14 +169,14 @@ function Review({ c, patch, check }: FormProps) {
       <TextField label="Description" multiline maxLength={2000} value={c.description} onChange={(v) => patch((d) => void (d.description = v))} />
       <Rows>
         <Row label="Objective" value={OBJECTIVE[c.objective]} />
-        <Row label="Chaser" value={vehicle} />
-        <Row label="Target" value={station} />
+        <Row label="Chaser" value={chaserName(c)} />
+        <Row label="Target" value={targetName(c)} />
         {c.objective === "dock" && <Row term="vbar" label="Approach" value={AXIS[c.target.approach_axis]} />}
         <Row term="altitude" label="Altitude" value={grouped(c.orbit.altitude_m / 1000, 1)} unit="km" />
         <Row term="period" label="Orbital period" value={fixed(period / 60, 2)} unit="min" />
         <Row term="distance" label="Start separation" value={grouped(Math.hypot(...c.relative.position_m), 1)} unit="m" />
         {guided && <Row term="controlLaw" label="Control law" value={ALGORITHM[c.guidance.algorithm]} />}
-        {guided && <Row term="filter" label="Estimator" value={c.navigation.estimator === "raw" ? "None, raw readings" : c.navigation.sensor === "range_bearing" ? "Extended Kalman filter" : "Kalman filter"} />}
+        {guided && <Row term="filter" label="Estimator" value={estimator(c)} />}
         <Row label="Longest duration" value={duration(c.timing.duration_s)} />
         <Row label="Control steps, at most" value={grouped(steps)} />
         <Row term="seed" label="Random seed" value={String(c.seed)} />
@@ -156,23 +185,33 @@ function Review({ c, patch, check }: FormProps) {
   );
 }
 
-function SavedList({ current, onOpen }: { current: string | null; onOpen: (s: SavedScenario) => void }) {
+const row = (on: boolean) => cx("flex w-full items-center gap-3 rounded-sm border px-2.5 py-2 text-left transition-colors", on ? "border-primary-2 bg-surface" : "border-line hover:border-line-strong hover:bg-surface");
+
+/** Examples and saved scenarios, each with its start drawn to scale. */
+function Picker({ chosen, onOpen }: { chosen: string | null; onOpen: (c: Scenario, id: string | null, key: string) => void }) {
+  const presets = useApi("presets", api.presets, 1e9);
   const saved = useApi("scenarios", api.scenarios);
   const [gone, setGone] = useState<SavedScenario | null>(null);
   const list = saved.data ?? [];
+  const entry = (c: Scenario, on: boolean, note: string, pick: () => void) => (
+    <button type="button" aria-pressed={on} onClick={pick} className={cx(row(on), "min-w-0 flex-1")}>
+      <StartSketch c={c} className="w-24 shrink-0" />
+      <span className="min-w-0">
+        <span className="block font-medium">{c.name}</span>
+        <span className="block text-sm text-ink-3">{note}</span>
+      </span>
+    </button>
+  );
   return (
-    <Section title="Saved scenarios">
-      {saved.data && !list.length && <p className="text-ink-3">None yet. Save this scenario to find it here and in Mission Control.</p>}
-      <ul className="-mx-1">
-        {list.map((s) => (
-          <li key={s.id} className={cx("flex items-center rounded-sm pr-1 hover:bg-surface", s.id === current && "bg-surface")}>
-            <button type="button" onClick={() => onOpen(s)} className="min-w-0 flex-1 px-1.5 py-1 text-left">
-              <span className="block truncate">{s.name}</span>
-              <span className="block text-sm text-ink-3">
-                {OBJECTIVE[s.config.objective]}, {when(s.updated)}
-              </span>
-            </button>
-            <Menu
+    <div className="grid gap-6">
+      {!!list.length && (
+        <section aria-label="Saved scenarios">
+          <h3 className="mb-2 text-ink-3">Your saved scenarios</h3>
+          <ul className="grid gap-1.5">
+            {list.map((s) => (
+              <li key={s.id} className="flex items-center gap-1">
+                {entry(s.config, chosen === s.id, `${OBJECTIVE[s.config.objective]}, saved ${when(s.updated)}`, () => onOpen(s.config, s.id, s.id))}
+                <Menu
               align="end"
               label={`Options for ${s.name}`}
               trigger={
@@ -181,7 +220,7 @@ function SavedList({ current, onOpen }: { current: string | null; onOpen: (s: Sa
                 </button>
               }
               items={[
-                { label: "Open", icon: FolderOpen, onSelect: () => onOpen(s) },
+                { label: "Open", icon: FolderOpen, onSelect: () => onOpen(s.config, s.id, s.id) },
                 {
                   label: "Duplicate", icon: Copy,
                   onSelect: () =>
@@ -193,9 +232,23 @@ function SavedList({ current, onOpen }: { current: string | null; onOpen: (s: Sa
                 { label: "Delete", icon: Trash2, onSelect: () => setGone(s) },
               ]}
             />
-          </li>
-        ))}
-      </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label="Examples">
+        <h3 className="mb-2 text-ink-3">Examples to start from</h3>
+        {presets.error && <p role="alert" className="text-[#ff9a9f]">{presets.error.message}</p>}
+        <ul className="grid gap-1.5">
+          {presets.data?.map((p) => (
+            <li key={p.id} className="flex">
+              {entry(p.config, chosen === `preset:${p.id}`, `${OBJECTIVE[p.config.objective]}, starts ${far(Math.hypot(...p.config.relative.position_m))} away`, () => onOpen(p.config, null, `preset:${p.id}`))}
+            </li>
+          )) ?? <li className="skeleton h-72" />}
+        </ul>
+        <p className="mt-3 text-sm text-ink-3">The pictures show the start from the side, to scale: Meridian is the teal square, Tern the blue diamond, and the flight goes to the right.</p>
+      </section>
       <Confirm
         open={!!gone}
         onClose={() => setGone(null)}
@@ -214,7 +267,30 @@ function SavedList({ current, onOpen }: { current: string | null; onOpen: (s: Sa
           );
         }}
       />
-    </Section>
+    </div>
+  );
+}
+
+/** One parameter group. Closed, it shows the present choice; only one is open at a time. */
+function GroupPanel({ g, f, open, flip, problems }: { g: Group; f: FormProps; open: boolean; flip: () => void; problems: number }) {
+  const body = useId();
+  return (
+    <section className="border-b" aria-label={g.title}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={body} onClick={flip} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-surface">
+          <ChevronRight size={15} className={cx("shrink-0 text-ink-3 transition-transform duration-150", open && "rotate-90")} aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{g.title}</span>
+            {!open && <span className="block truncate text-sm font-normal text-ink-3">{g.now(f.c)}</span>}
+          </span>
+          {problems > 0 && <Status tone="fail">{problems === 1 ? "1 problem" : `${problems} problems`}</Status>}
+        </button>
+      </h3>
+      <div id={body} hidden={!open} className="px-4 pt-0.5 pb-4">
+        <p className="mb-3.5 text-ink-2">{g.hint}</p>
+        <div className="grid gap-3">{open && g.body(f)}</div>
+      </div>
+    </section>
   );
 }
 
@@ -224,8 +300,13 @@ export function ScenarioBuilder() {
   const { config: c, id, base, load, patch } = useBuilder();
   const presets = useApi("presets", api.presets, 1e9);
   const saved = useApi("scenarios", api.scenarios);
-  const [step, setStep] = useState(0);
-  const [mode, setMode] = useState<"basic" | "advanced">("basic");
+  const [stage, setStage] = useState(0);
+  const [group, setGroup] = useState<string | null>(GROUPS[0].key);
+  const engineering = useEngineering();
+  // Follows the mode of the program until it is set here.
+  const [own, setOwn] = useState<boolean | null>(null);
+  const advanced = own ?? engineering;
+  const [example, setExample] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const check = useScenarioCheck(c);
   const valid = !!c && check.problems.length === 0;
@@ -246,8 +327,9 @@ export function ScenarioBuilder() {
   }, [wanted, saved.data, presets.data, load]);
 
   const changed = useMemo(() => !!c && JSON.stringify(c) !== base, [c, base]);
-  const go = (i: number) => {
-    setStep(Math.max(0, Math.min(STEPS.length - 1, i)));
+  const go = (i: number, open?: string) => {
+    setStage(i);
+    if (open) setGroup(open);
     top.current?.scrollTo({ top: 0 });
   };
   const save = async (copy = false) => {
@@ -273,60 +355,28 @@ export function ScenarioBuilder() {
     router.push("/flight");
     void m.launch(c, c.name, source).then(() => refresh("runs", "overview"));
   };
-  const open = (cfg: Scenario, key: string | null) => {
-    load(cfg, key);
-    opened.current = key;
-    router.replace(key ? `/lab/scenarios?open=${key}` : "/lab/scenarios", { scroll: false });
-    go(0);
+  const [ask, setAsk] = useState<(() => void) | null>(null);
+  const open = (cfg: Scenario, key: string | null, from: string) => {
+    const act = () => {
+      load(cfg, key);
+      setExample(from);
+      opened.current = key;
+      router.replace(key ? `/lab/scenarios?open=${key}` : "/lab/scenarios", { scroll: false });
+    };
+    // Choosing another scenario would throw away edits that are not saved.
+    if (changed && from !== chosen) setAsk(() => act);
+    else act();
   };
 
-  const s = STEPS[step];
-  const trouble = (i: number) => check.problems.filter((p) => belongs(p, STEPS[i].paths)).length;
-  const other = check.problems.filter((p) => !STEPS.some((x) => belongs(p, x.paths)));
-
-  const steps = (
-    <>
-      <nav aria-label="Scenario steps" className="border-b py-1.5">
-        <ol>
-          {STEPS.map((x, i) => {
-            const n = trouble(i);
-            return (
-              <li key={x.key}>
-                <button
-                  type="button"
-                  aria-current={i === step ? "step" : undefined}
-                  onClick={() => go(i)}
-                  className={cx("relative flex h-8 w-full items-center gap-2.5 px-3 text-left", i === step ? "bg-surface text-ink before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-chaser" : "text-ink-2 hover:bg-surface hover:text-ink")}
-                >
-                  <span className="num w-3 text-ink-3">{i + 1}</span>
-                  <span className="flex-1">{x.title}</span>
-                  {n > 0 && <Status tone="fail">{n}</Status>}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </nav>
-      <Section title="Start from">
-        <Select
-          label="Example to start from"
-          value={undefined}
-          placeholder="Choose an example"
-          options={(presets.data ?? []).map((p) => ({ value: p.id, label: p.config.name }))}
-          onChange={(v) => {
-            const p = presets.data?.find((x) => x.id === v);
-            if (p) open({ ...p.config, name: p.config.name }, null);
-          }}
-        />
-      </Section>
-      <SavedList current={id} onOpen={(x) => open(x.config, x.id)} />
-    </>
-  );
+  const chosen = id ?? example ?? (c ? (presets.data?.find((p) => JSON.stringify(p.config) === base)?.id.replace(/^/, "preset:") ?? null) : null);
+  const trouble = (g: Group) => check.problems.filter((p) => belongs(p, g.paths)).length;
+  const place = (p: Problem) => GROUPS.find((g) => belongs(p, g.paths));
+  const form = c && { c, patch, check, advanced };
 
   return (
     <Workbench
       id="scenarios"
-      title="Scenario Builder"
+      title="Scenario builder"
       timeline={false}
       bar={
         c && (
@@ -336,18 +386,13 @@ export function ScenarioBuilder() {
             </span>
             <span className="text-sm text-ink-3">{!id ? "Not saved" : changed ? "Unsaved changes" : "Saved"}</span>
             <span className="hidden flex-1 md:block" />
-            <Segmented label="Settings shown" value={mode} onChange={setMode} options={[{ value: "basic", label: "Basic" }, { value: "advanced", label: "Advanced" }]} />
             <Button icon={Save} disabled={busy || !valid || (!!id && !changed)} onClick={() => void save()}>
               Save
             </Button>
             {id && <IconButton icon={FilePlus} label="Save as a new scenario" disabled={busy || !valid} onClick={() => void save(true)} />}
-            <Button variant="primary" icon={Play} disabled={!valid} onClick={launch}>
-              Launch
-            </Button>
           </>
         )
       }
-      left={{ title: "Steps and saved scenarios", body: steps, size: 260 }}
     >
       {!c ? (
         <div className="grid h-full grid-cols-2 gap-4 p-4">
@@ -356,48 +401,84 @@ export function ScenarioBuilder() {
       ) : (
         <div className="flex h-full flex-col lg:flex-row">
           <div className="pane order-2 flex min-h-0 flex-col lg:order-1 lg:w-104 lg:shrink-0 lg:border-r">
-            <div ref={top} className="min-h-0 flex-1 overflow-auto p-4">
-              <h2 className="text-md">
-                {s.title}
-                <span className="ml-2 text-sm font-normal text-ink-3">
-                  Step {step + 1} of {STEPS.length}
-                </span>
-              </h2>
-              <p className="mt-1 mb-4 text-ink-2">{s.hint}</p>
-              <div className="grid gap-3">{s.body({ c, patch, check, advanced: mode === "advanced" })}</div>
+            <nav aria-label="Steps" className="border-b px-4 py-2.5">
+              <ol className="flex gap-1.5">
+                {STAGES.map((x, i) => (
+                  <li key={x} className="flex-1">
+                    <button
+                      type="button"
+                      aria-current={i === stage ? "step" : undefined}
+                      onClick={() => go(i)}
+                      className={cx("flex w-full items-center gap-2 border-t-2 pt-2 pb-0.5 text-left", i === stage ? "border-chaser text-ink" : i < stage ? "border-line-strong text-ink-2 hover:text-ink" : "border-line text-ink-3 hover:text-ink")}
+                    >
+                      {i < stage ? <Tick size={14} className="text-chaser-ink" aria-hidden /> : <span className="num text-sm">{i + 1}</span>}
+                      {x}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div ref={top} className="min-h-0 flex-1 overflow-auto">
+              {stage === 0 && (
+                <div className="p-4">
+                  <h2 className="text-md">Choose a starting point</h2>
+                  <p className="mt-1 mb-4 text-ink-2">Pick a flight that is close to your idea. You can change every part of it in the next step.</p>
+                  <Picker chosen={chosen} onOpen={open} />
+                </div>
+              )}
+              {stage === 1 && form && (
+                <>
+                  <div className="border-b p-4">
+                    <h2 className="text-md">Change the parameters</h2>
+                    <p className="mt-1 mb-3 text-ink-2">{c.description || "Open a group to change it. The picture shows the new start after each change."}</p>
+                    <Switch label="Advanced parameters" hint="Gains, noise models, numerical settings and more" checked={advanced} onChange={setOwn} />
+                  </div>
+                  {GROUPS.map((g) => (
+                    <GroupPanel key={g.key} g={g} f={form} open={group === g.key} flip={() => setGroup(group === g.key ? null : g.key)} problems={trouble(g)} />
+                  ))}
+                </>
+              )}
+              {stage === 2 && form && (
+                <div className="p-4">
+                  <h2 className="text-md">Review and launch</h2>
+                  <p className="mt-1 mb-4 text-ink-2">Give the scenario a name. Launching flies it on the Flight page and stores the result.</p>
+                  <div className="grid gap-3">
+                    <Review {...form} />
+                  </div>
+                </div>
+              )}
             </div>
             <div className="border-t p-3">
               {(check.problems.length > 0 || check.advisories.length > 0) && (
                 <ul className="mb-3 grid max-h-32 gap-1 overflow-auto text-sm" aria-live="polite">
                   {check.problems.map((p) => {
-                    const at = STEPS.findIndex((x) => belongs(p, x.paths));
+                    const at = place(p);
                     return (
                       <li key={p.path + p.message} className="border-l-2 border-fail pl-2 text-[#ff9a9f]">
                         {p.message}
-                        {at >= 0 && at !== step && (
-                          <button type="button" onClick={() => go(at)} className="ml-1.5 underline underline-offset-2">
-                            Go to {STEPS[at].title.toLowerCase()}
+                        {at && !(stage === 1 && group === at.key) && (
+                          <button type="button" onClick={() => go(1, at.key)} className="ml-1.5 underline underline-offset-2">
+                            Go to {at.title.toLowerCase()}
                           </button>
                         )}
                       </li>
                     );
                   })}
-                  {!other.length &&
-                    check.advisories.map((a) => (
-                      <li key={a} className="border-l-2 border-limit pl-2 text-ink-2">
-                        {a}
-                      </li>
-                    ))}
+                  {check.advisories.map((a) => (
+                    <li key={a} className="border-l-2 border-limit pl-2 text-ink-2">
+                      {a}
+                    </li>
+                  ))}
                 </ul>
               )}
               <div className="flex items-center justify-between">
-                <Button icon={ArrowLeft} disabled={step === 0} onClick={() => go(step - 1)}>
+                <Button disabled={stage === 0} onClick={() => go(stage - 1)}>
                   Back
                 </Button>
                 {valid ? <Status tone="ok">Valid scenario</Status> : check.problems.length > 0 && <Status tone="fail">{check.problems.length === 1 ? "1 problem" : `${check.problems.length} problems`}</Status>}
-                {step < STEPS.length - 1 ? (
-                  <Button onClick={() => go(step + 1)}>
-                    Next <ArrowRight size={14} aria-hidden />
+                {stage < 2 ? (
+                  <Button variant="primary" onClick={() => go(stage + 1)}>
+                    {stage === 0 ? "Set parameters" : "Review"}
                   </Button>
                 ) : (
                   <Button variant="primary" icon={Play} disabled={!valid} onClick={launch}>
@@ -415,6 +496,14 @@ export function ScenarioBuilder() {
           </div>
         </div>
       )}
+      <Confirm
+        open={!!ask}
+        onClose={() => setAsk(null)}
+        title="Leave the unsaved changes?"
+        body="This scenario has changes that are not saved. Opening another one replaces them."
+        action="Replace"
+        onConfirm={() => ask?.()}
+      />
     </Workbench>
   );
 }

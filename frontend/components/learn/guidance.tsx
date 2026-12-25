@@ -86,7 +86,7 @@ export function Guidance() {
       </P>
       <Eq>{"J = \\int \\left(\\mathbf x^{T}\\mathbf Q\\,\\mathbf x + \\mathbf u^{T}\\mathbf R\\,\\mathbf u\\right)dt"}</Eq>
       <H>Comparing them fairly</H>
-      <Limits items={["One run says little: a law can be lucky with its noise. The page Guidance Systems runs each law with the same set of seeds and shows the spread.", "There is no overall winner. Accuracy, Δv, computing time and behaviour near limits pull in different directions.", "Every law here sees the estimate, never the truth. A noisy filter makes the best law look bad."]} />
+      <Limits items={["One run says little: a law can be lucky with its noise. An experiment in the Research Lab runs each law with the same set of seeds and shows the spread.", "There is no overall winner. Accuracy, Δv, computing time and behaviour near limits pull in different directions.", "Every law here sees the estimate, never the truth. A noisy filter makes the best law look bad."]} />
     </>
   );
 }

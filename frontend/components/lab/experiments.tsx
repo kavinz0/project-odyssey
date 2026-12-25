@@ -22,13 +22,36 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
   );
 }
 
-function CompareForm({ onStart, busy }: { onStart: (e: Experiment) => void; busy: boolean }) {
+const NOISE = [1, 2, 3, 5];
+
+/** A plan in the address, so that a question on the overview can open the form filled in. */
+export interface Plan {
+  source?: string;
+  laws?: Algorithm[];
+  noise?: number[];
+  seeds?: number;
+}
+export const planQuery = (p: Plan) =>
+  new URLSearchParams(Object.entries(p).map(([k, v]) => [k, Array.isArray(v) ? v.join(",") : String(v)])).toString();
+export function readPlan(q: URLSearchParams): Plan {
+  const laws = q.get("laws")?.split(",").filter((x): x is Algorithm => (LAWS as string[]).includes(x));
+  const noise = q.get("noise")?.split(",").map(Number).filter((x) => NOISE.includes(x));
+  const seeds = Number(q.get("seeds"));
+  return {
+    source: q.get("source") ?? undefined,
+    laws: laws?.length ? laws : undefined,
+    noise: noise?.length ? noise : undefined,
+    seeds: Number.isInteger(seeds) && seeds >= 1 && seeds <= 20 ? seeds : undefined,
+  };
+}
+
+function CompareForm({ onStart, busy, plan }: { onStart: (e: Experiment) => void; busy: boolean; plan: Plan }) {
   const presets = useApi("presets", api.presets, 1e9);
   const saved = useApi("scenarios", api.scenarios);
-  const [source, setSource] = useState("preset:guidance-comparison");
-  const [laws, setLaws] = useState<Algorithm[]>(LAWS);
-  const [noise, setNoise] = useState<number[]>([1, 3]);
-  const [seeds, setSeeds] = useState(5);
+  const [source, setSource] = useState(plan.source ?? "preset:guidance-comparison");
+  const [laws, setLaws] = useState<Algorithm[]>(plan.laws ?? LAWS);
+  const [noise, setNoise] = useState<number[]>(plan.noise ?? [1, 3]);
+  const [seeds, setSeeds] = useState(plan.seeds ?? 5);
   const [starting, setStarting] = useState(false);
   const list = [
     ...(presets.data ?? []).map((p) => ({ value: `preset:${p.id}`, label: p.config.name, hint: "Example", config: p.config })),
@@ -50,7 +73,7 @@ function CompareForm({ onStart, busy }: { onStart: (e: Experiment) => void; busy
           </fieldset>
           <fieldset>
             <legend className="text-ink-3">Sensor noise</legend>
-            {[1, 2, 3, 5].map((k) => (
+            {NOISE.map((k) => (
               <Check key={k} label={`${k}× nominal`} checked={noise.includes(k)} onChange={(v) => setNoise((l) => flip(l, k, v).sort((a, b) => a - b))} />
             ))}
           </fieldset>
@@ -129,6 +152,7 @@ export function ExperimentsPage() {
   const router = useRouter();
   const params = useSearchParams();
   const id = params.get("experiment");
+  const [first] = useState(() => readPlan(params));
   const research = params.get("mission") === "research";
   const x = useExperiment(id);
   const past = useApi("experiments", api.experiments);
@@ -161,6 +185,8 @@ export function ExperimentsPage() {
         title: "New experiment",
         body: (
           <CompareForm
+            // The form keeps its values while the address changes to the running experiment.
+            plan={first}
             busy={x.running}
             onStart={(e) => {
               show(e.id);

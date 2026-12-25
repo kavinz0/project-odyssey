@@ -10,7 +10,7 @@ import { refresh, useApi } from "@/lib/use-api";
 import { LiveControls } from "../mission/config-pane";
 import { Button, PaneHeader, Section } from "../ui/basic";
 
-/** Part of the scenario draft with a launch button. The draft is the same one Mission Control edits. */
+/** Part of the scenario draft with a launch button. The draft is the same one the Flight page edits. */
 export function DraftPane({ title, sections, live = true }: { title: string; live?: boolean; sections: { title: string; body: (f: { c: Scenario; patch: (fn: (c: Scenario) => void) => void; check: Check; advanced: boolean }) => ReactNode }[] }) {
   const draft = useMission((s) => s.draft);
   const source = useMission((s) => s.draftSource);
