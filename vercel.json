@@ -5,9 +5,9 @@
     "api": {
       "root": ".",
       "framework": "fastapi",
-      "entrypoint": "backend.odyssey_api.main:app",
+      "entrypoint": "backend.vercel_entry:app",
       "functions": {
-        "backend/odyssey_api/main.py": {
+        "backend/vercel_entry.py": {
           "maxDuration": 120,
           "excludeFiles": "{frontend/**,docs/**,scripts/**,data/**,assets-src/**,**/tests/**,ODYSSEY_OUTREACH/**}"
         }
