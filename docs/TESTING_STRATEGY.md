@@ -6,8 +6,8 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 | Suite | Tests | Time* | Command |
 | --- | --- | --- | --- |
 | Engine and API (pytest, 4 processes) | 180 | 20 to 75 s | `uv run pytest` |
-| Display code (Vitest) | 48 | 1 s | `cd frontend && npm test` |
-| Browser (Playwright, production build) | 16 | 1 to 2 min | `cd frontend && npm run e2e` |
+| Display code (Vitest) | 54 | 1 s | `cd frontend && npm test` |
+| Browser (Playwright, production build) | 17, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
 | Style and types | | 15 s | `uv run ruff check .`, `npm run typecheck`, `npm run lint` |
 
 \* Apple M2, 8 GB.
@@ -50,6 +50,9 @@ A production build, its own API and an empty database. Each test has its own wor
 mission, change speed, abort, scrub, save, compare, export PDF and CSV, reload, use a phone. One test reads the telemetry on screen
 and compares it with the recorded row in the exported table. Pages fail their test on any console error.
 
+GitHub runs all suites on every push to `main` (`.github/workflows/ci.yml`). Its machines have no graphics card, so the 3D view is drawn by the
+processor. To run the browser tests the same way on a Mac: `PLAYWRIGHT_SOFTWARE_GL=1 npm run e2e`.
+
 ## Manual checks
 
 Appearance and motion were reviewed in screenshots at desktop, tablet and phone size. Performance was measured in the production build at 1440 × 900 with doubled
@@ -60,5 +63,5 @@ found are now tests.
 
 * Other browsers than Chromium, and real phones. The phone tests use an emulated device.
 * PostgreSQL. The code path exists, but it has not been run against a server.
-* Long sessions, many simultaneous users, and the CI workflow in `.github/workflows/ci.yml`, which has not run on GitHub yet.
+* Long sessions and many simultaneous users.
 * Comparison with flight data or with an established tool such as GMAT.

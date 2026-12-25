@@ -10,7 +10,9 @@ import { defineConfig, devices } from "@playwright/test";
  *   npm run e2e
  *
  * PLAYWRIGHT_CHROMIUM may point to another Chromium or Chrome executable.
+ * PLAYWRIGHT_SOFTWARE_GL=1 draws the 3D view without the graphics card, as the machines on GitHub do.
  */
+const software = process.platform !== "darwin" || !!process.env.PLAYWRIGHT_SOFTWARE_GL;
 const WEB = 3111;
 const API = 8111;
 const db = join(tmpdir(), `odyssey-e2e-${process.pid}.db`);
@@ -18,9 +20,10 @@ const db = join(tmpdir(), `odyssey-e2e-${process.pid}.db`);
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 3,
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  // Drawing in software keeps every processor core busy, so those runs go one at a time and wait longer.
+  workers: software ? 1 : 3,
+  timeout: software ? 150_000 : 45_000,
+  expect: { timeout: software ? 30_000 : 10_000 },
   retries: process.env.CI ? 1 : 0,
   forbidOnly: !!process.env.CI,
   reporter: [["list"]],
@@ -30,8 +33,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
-      // Without a graphics card the scene is drawn in software, which is slow but correct.
-      args: process.platform === "darwin" ? ["--use-angle=metal", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+      args: software ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--use-angle=metal", "--ignore-gpu-blocklist"],
     },
   },
   projects: [

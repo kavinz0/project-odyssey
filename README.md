@@ -71,6 +71,7 @@ No setting is needed for local use. `.env.example` lists them all.
 | `ODYSSEY_DIST_DIR` | web | `.next` | Build folder |
 | `PORT`, `API_PORT`, `HOST` | `scripts/dev.mjs` | 3000, 8000, 127.0.0.1 | `HOST=0.0.0.0` opens the application to the local network |
 | `PLAYWRIGHT_CHROMIUM` | browser tests | Playwright's own | Path of another Chromium |
+| `PLAYWRIGHT_SOFTWARE_GL` | browser tests | off | `1` draws the 3D view without the graphics card, as on GitHub |
 
 `.env` files are not loaded automatically. Set the variables in the shell or on the host.
 

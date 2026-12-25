@@ -16,7 +16,7 @@
 | 7 Rendezvous and docking | done | `simulation/odyssey_sim/{docking,constraints,engine}` |
 | 8 Results, comparison, reports | done | `backend/odyssey_api/{runs.py,report}` |
 | 9 Visual review | done on desktop, tablet and phone sizes | |
-| 10 Tests, profiling, security review, build | done; CI workflow written but never run on GitHub | `.github/workflows/ci.yml` |
+| 10 Tests, profiling, security review, build | done; the tests run on GitHub on every push | `.github/workflows/ci.yml` |
 | Publishing | code in a private repository; hosting **not done**, needs the owner's accounts and approval | see README, "Put it online" |
 
 ## Known limits
@@ -39,6 +39,7 @@ No open defects are known.
 | Occasional failed request | Web server and API closed idle connections at the same moment | API waits 75 s |
 | Deleted scenario visible once more; success reported before saving | The transaction was committed after the response | Test on the order of commit and response |
 | Server error when two processes advance one run | Key conflict was not translated | Status 409 and a test |
+| Page almost unusable without a graphics card | Frames slower than 250 ms were taken for pauses, so the quality was never reduced | Low quality from the start when the processor draws, rests between long frames, tests |
 | Server errors for extreme numbers and damaged pictures | Missing bounds | Bounds and tests |
 
 ## Possible next steps

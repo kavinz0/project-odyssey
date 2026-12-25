@@ -10,6 +10,7 @@ import { CameraRig } from "./camera";
 import { Crafts, Lighting } from "./crafts";
 import { Labels, overlay } from "./labels";
 import { Orbits } from "./orbits";
+import { Pace } from "./pace";
 import { Relative } from "./relative";
 import { Earth, Stars } from "./sky";
 import { view } from "./view";
@@ -24,12 +25,13 @@ let holder: HTMLDivElement | null = null;
 const DPR: Record<Quality, number> = { low: 1, balanced: 1.5, high: 2 };
 
 /** Draws the three layers: sky, orbit lines, spacecraft. Depth is cleared between them because their scales differ. */
-function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Scene; near: THREE.Scene; onSlow: () => void }) {
+function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Scene; near: THREE.Scene; onSlow: (fps: number) => void }) {
   const get = useThree((s) => s.get);
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
   const farCam = useMemo(() => new THREE.PerspectiveCamera(), []);
-  const stats = useRef({ frames: 0, since: 0, slow: 0, last: 0 });
+  const [pace] = useState(() => new Pace());
+  const resume = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useLayoutEffect(() => {
     view.width = Math.max(1, size.width);
@@ -72,29 +74,23 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
     };
   }, [get, invalidate, sky, far, near, farCam]);
 
+  useEffect(() => () => clearTimeout(resume.current), []);
   useFrame(() => {
+    const now = performance.now();
+    const wait = pace.wait(now);
+    if (wait > 0) {
+      // The canvas keeps its last picture. The newest state is drawn after the rest.
+      clearTimeout(resume.current);
+      resume.current = setTimeout(invalidate, wait);
+      return;
+    }
+    const slow = pace.drawn(now);
     draw.current();
     overlay.update?.();
     bridge.frames++;
-    const now = performance.now();
-    const s = stats.current;
-    if (now - s.last > 250) {
-      // First frame after a pause.
-      s.frames = 0;
-      s.since = now;
-      s.slow = 0;
-    } else s.frames++;
-    s.last = now;
-    if (now - s.since > 1000) {
-      bridge.fps = Math.round((s.frames * 1000) / (now - s.since));
-      s.slow = bridge.fps < 38 ? s.slow + 1 : 0;
-      if (s.slow >= 3) {
-        s.slow = 0;
-        onSlow();
-      }
-      s.frames = 0;
-      s.since = now;
-    }
+    bridge.fps = pace.fps;
+    requestAnimationFrame(() => pace.ready(performance.now()));
+    if (slow) onSlow(pace.fps);
   }, 1);
   return null;
 }
@@ -109,7 +105,7 @@ function Invalidator() {
   return null;
 }
 
-function Content({ quality, onSlow, element }: { quality: Quality; onSlow: () => void; element: React.RefObject<HTMLDivElement | null> }) {
+function Content({ quality, onSlow, element }: { quality: Quality; onSlow: (fps: number) => void; element: React.RefObject<HTMLDivElement | null> }) {
   const [sky, far, near] = useMemo(() => [new THREE.Scene(), new THREE.Scene(), new THREE.Scene()], []);
   return (
     <>
@@ -136,13 +132,22 @@ function Content({ quality, onSlow, element }: { quality: Quality; onSlow: () =>
   );
 }
 
-const noWebgl = () => {
+/** What draws WebGL in this browser. Without a usable graphics card the processor does it, which is far slower. */
+function graphics(): "none" | "software" | "card" {
   try {
-    return !document.createElement("canvas").getContext("webgl2");
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return "none";
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? "software" : "card";
   } catch {
-    return true;
+    return "none";
   }
-};
+}
+
+/** Limit on pixels per screen point that also selects the low quality. */
+const LOWEST = 0.99;
 
 /** Loaded by SceneMount. */
 export function SceneHost() {
@@ -152,7 +157,7 @@ export function SceneHost() {
   const adaptive = useSettings((s) => s.adaptive);
   const [limit, setLimit] = useState<number>(9);
   const box = useRef<HTMLDivElement>(null);
-  const [unsupported] = useState(() => typeof document !== "undefined" && noWebgl());
+  const [device] = useState(() => (typeof document === "undefined" ? "card" : graphics()));
 
   // Create the canvas on the first viewport, not at start-up.
   if (el && !ready) setReady(true);
@@ -169,10 +174,12 @@ export function SceneHost() {
     holder = document.createElement("div");
     holder.style.cssText = "position:absolute;inset:0";
   }
-  const dpr = Math.min(DPR[chosen], limit, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
-  const quality: Quality = limit < 1 ? "low" : chosen;
+  const simple = adaptive && device === "software";
+  const cap = simple ? LOWEST : limit;
+  const dpr = Math.min(DPR[chosen], cap, typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+  const quality: Quality = cap < 1 ? "low" : chosen;
   return domPortal(
-    unsupported ? (
+    device === "none" ? (
       <div className="flex h-full items-center justify-center bg-bg p-6 text-center text-ink-2">
         This browser does not offer WebGL 2, so the 3D view is not available. Charts and telemetry still work.
       </div>
@@ -188,7 +195,7 @@ export function SceneHost() {
           frameloop="demand"
           dpr={Math.max(0.75, dpr)}
           shadows="percentage"
-          gl={{ antialias: true, alpha: false, powerPreference: "high-performance", stencil: false }}
+          gl={{ antialias: !simple, alpha: false, powerPreference: "high-performance", stencil: false }}
           onPointerMissed={(e) => {
             if (e.type === "click") useScene.getState().select(null);
           }}
@@ -196,8 +203,8 @@ export function SceneHost() {
           <Content
             quality={quality}
             element={box}
-            onSlow={() => {
-              if (adaptive) setLimit((l) => (l > 1.5 ? 1.5 : l > 1 ? 1 : 0.99));
+            onSlow={(fps) => {
+              if (adaptive) setLimit((l) => (fps < 12 ? LOWEST : l > 1.5 ? 1.5 : l > 1 ? 1 : LOWEST));
             }}
           />
         </Canvas>

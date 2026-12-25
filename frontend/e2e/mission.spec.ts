@@ -72,15 +72,14 @@ test("the 3D view draws, turns and changes camera", async ({ page }) => {
   const view = page.getByRole("application", { name: /3D view/ });
   await expect(view.locator("canvas").first()).toBeVisible();
   // An empty view compresses to almost nothing.
-  await expect.poll(async () => (await view.screenshot()).length, { timeout: 20_000 }).toBeGreaterThan(60_000);
+  await expect.poll(async () => (await view.screenshot()).length, { timeout: 30_000 }).toBeGreaterThan(60_000);
   const before = await view.screenshot();
   const b = (await view.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 + 220, b.y + b.height / 2 + 60, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(400);
-  expect(before.equals(await view.screenshot())).toBe(false);
+  await expect.poll(async () => before.equals(await view.screenshot())).toBe(false);
   await page.getByRole("combobox", { name: "Camera" }).click();
   const modes = page.getByRole("option");
   expect(await modes.count()).toBeGreaterThanOrEqual(8);
@@ -89,6 +88,23 @@ test("the 3D view draws, turns and changes camera", async ({ page }) => {
   const png = await readFile(await picture.path());
   expect(png.subarray(1, 4).toString()).toBe("PNG");
   expect(png.length).toBeGreaterThan(30_000);
+});
+
+test("without a graphics card the 3D view starts at low quality", async ({ page }) => {
+  await page.goto("/settings");
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2")!;
+    return String(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")!.UNMASKED_RENDERER_WEBGL));
+  });
+  test.skip(!/swiftshader|llvmpipe/i.test(renderer), "this browser uses a graphics card");
+  const textures: string[] = [];
+  page.on("request", (r) => r.url().includes("/textures/") && textures.push(r.url().split("/").pop()!));
+  const run = await finishedRun(page);
+  await page.goto(`/mission?run=${run.id}`);
+  const view = page.getByRole("application", { name: /3D view/ });
+  await expect.poll(async () => (await view.screenshot()).length).toBeGreaterThan(60_000);
+  expect(textures).toContain("earth-day-2k.webp");
+  expect(textures.filter((t) => /[48]k/.test(t))).toEqual([]);
 });
 
 test("charts draw data, show a table and export it", async ({ page }) => {

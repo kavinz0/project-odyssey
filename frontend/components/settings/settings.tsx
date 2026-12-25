@@ -70,7 +70,7 @@ export function SettingsPage() {
               </label>
             ))}
           </div>
-          <Switch checked={s.adaptive} onChange={(adaptive) => s.set({ adaptive })} label="Reduce quality when the frame rate stays low" hint="Lowers the resolution step by step and leaves the setting above as it is." />
+          <Switch checked={s.adaptive} onChange={(adaptive) => s.set({ adaptive })} label="Reduce quality when the frame rate stays low" hint="Lowers the resolution step by step and leaves the setting above as it is. Without a graphics card, the view starts at low." />
         </Group>
 
         <Group title="Units and time" note="Charts and exports always use SI units.">
