@@ -81,7 +81,7 @@ export function Transport({ compact }: { compact?: boolean }) {
         <span className="num shrink-0 text-md text-ink" title="Simulated mission time">
           {met(mission.t, engineering)}
         </span>
-        <span className="num ml-1.5 shrink-0 text-ink-3">/ {met(mission.complete ? mission.end : mission.duration)}</span>
+        <span className="num ml-1.5 shrink-0 text-ink-3 max-sm:hidden">/ {met(mission.complete ? mission.end : mission.duration)}</span>
         {run && (
           <span className="num ml-3 hidden shrink-0 text-ink-3 sm:inline" title="Part of the flight that has been shown">
             {Math.round(share * 100)} %
@@ -107,8 +107,9 @@ export function Transport({ compact }: { compact?: boolean }) {
                 </Button>
               )}
               {left && (
-                <Button size="sm" icon={ChevronsRight} onClick={() => void skip()} title="Compute the rest of the flight and go to its end">
-                  Skip to the end
+                <Button size="sm" icon={ChevronsRight} onClick={() => void skip()} aria-label="Skip to the end" title="Compute the rest of the flight and go to its end">
+                  <span className="max-sm:hidden">Skip to the end</span>
+                  {!engineering && <span className="sm:hidden">Skip</span>}
                 </Button>
               )}
             </>

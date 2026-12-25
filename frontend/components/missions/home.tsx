@@ -124,7 +124,7 @@ function Achievements() {
   const passed = MISSIONS.filter((m) => records[m.id]?.passed);
   const bests = MISSIONS.filter((m) => records[m.id]?.best);
   return (
-    <section aria-label="Your progress" className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <section aria-label="Your progress" className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div>
         <h2 className="text-lg">Your progress</h2>
         <p className="mt-1 text-ink-2">
@@ -149,7 +149,7 @@ function Achievements() {
       </div>
       <div>
         <h3 className="font-medium">Milestones</h3>
-        <ul className="mt-2 grid gap-x-8 sm:grid-cols-2">
+        <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
           {MILESTONES.map((x) => {
             const at = milestones[x.id];
             return (
@@ -230,7 +230,7 @@ export function MissionHome() {
         </div>
         {wide && <Stage m={m} />}
       </div>
-      <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-8 lg:px-8">
+      <div className="mx-auto grid w-full max-w-[90rem] grid-cols-1 gap-10 px-5 py-8 lg:px-8">
         <Achievements />
         <RecentFlights />
         {engineering ? (

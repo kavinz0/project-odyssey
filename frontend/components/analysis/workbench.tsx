@@ -73,7 +73,7 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
     <div className="flex h-full flex-col bg-bg">
       <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b bg-bg-2 py-1.5 pr-1.5 pl-3">
         <h1 className="sr-only">{title}</h1>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{bar}</div>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full max-sm:pr-1.5 empty:hidden">{bar}</div>
         <div className={cx("ml-auto flex", engineering ? "gap-0.5" : "gap-2 pr-1.5")}>
           {left && toggle({ icon: PanelLeft, side: left, title: "Settings", act: wide ? flip(l) : () => setDrawer("left") })}
           {right && toggle({ icon: PanelRight, side: right, title: "Readings", act: wide ? flip(r) : () => setDrawer("right") })}

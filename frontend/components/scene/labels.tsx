@@ -76,7 +76,7 @@ export function Labels() {
       const apart = C ? Math.hypot(C.x - T.x, C.y - T.y) : 1e9;
       const left = C ? C.x > T.x : false;
       const ty = T.y - Math.min(Math.max(12, tr * 0.62), 150);
-      const tLeft = left || (!C && T.x > view.width - 80);
+      const tLeft = left || T.x > view.width - 130;
       put(E.t, on && T.ok && !tHidden, T.x + (small ? (tLeft ? -10 : 10) : 0), small ? T.y + 17 : ty);
       if (E.t) E.t.dataset.side = small ? (tLeft ? "left" : "right") : "top";
       if (C) {

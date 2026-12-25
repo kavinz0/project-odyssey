@@ -34,6 +34,7 @@ const PRESET: Record<CameraMode, { az: number; el: number; dist: number; fov: nu
   dockcam: { az: 0, el: 0, dist: 1, fov: 42 },
 };
 
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const ease = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 const shortest = (d: number) => ((((d + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
 
@@ -196,7 +197,8 @@ export function CameraRig({ element }: { element: React.RefObject<HTMLElement | 
       R.from.dist = C.dist;
       R.from.fov = C.fov;
       R.from.nose = C.nose;
-      R.k = first ? 1 : 0;
+      // A change of view is a jump for people who asked for less motion.
+      R.k = first || calm.matches ? 1 : 0;
       R.goal.az = R.now.az + shortest(p.az * DEG - R.now.az);
       R.goal.el = p.el * DEG;
       R.goal.zoom = Math.log(p.dist);
