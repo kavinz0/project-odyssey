@@ -1,0 +1,112 @@
+# Project Odyssey
+
+**Orbital Rendezvous & Autonomous Docking Simulator.** *Navigate. Rendezvous. Connect.*
+
+![Mission Control during the approach](docs/images/mission-control.webp)
+
+A numerical simulation of one spacecraft finding, approaching and docking with another, and a mission-control
+interface to run, inspect and compare those missions in the browser.
+
+> Educational software. It is not flight software, is not validated for operations and does not connect to any
+> hardware. Limits and tolerances are scenario assumptions.
+
+## What it does
+
+* **Orbital engine.** Two-body gravity with optional J2 and drag, three integrators, both vehicles propagated in an inertial frame.
+* **Navigation.** Noisy sensors with dropouts and outliers, linear and extended Kalman filters. Guidance only ever sees the estimate.
+* **Guidance.** Proportional, PID, LQR, Clohessy-Wiltshire targeting and model predictive control, all on the same reference path.
+* **Docking.** Port-to-port geometry, an approach corridor, a phase machine driven by conditions, and eight contact rules that decide success or failure.
+* **3D view.** Earth at true scale, both spacecraft, trajectories, corridor, frames and nine cameras. It draws recorded states and never
+  invents motion.
+* **Reproducible.** Scenario, seed and operator commands give the same run again, bit for bit on the same installation.
+* **Results.** Metrics, run comparison, repeated trials over seeds, PDF reports and CSV export, all from the stored run.
+
+Pages: Overview, Mission Control, Orbital Mechanics, Rendezvous Analysis, Navigation & Estimation, Guidance Systems, Docking Simulator,
+Scenario Builder, Mission Results, Technical Reports, Research Library, Learning, Settings.
+
+| | |
+| --- | --- |
+| ![Docking view](docs/images/docking.webp) | ![Navigation analysis](docs/images/navigation.webp) |
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/) (it installs Python 3.12) and Node 22.12, 24 or 26.
+
+```bash
+uv sync
+cd frontend && npm install && cd ..
+node scripts/dev.mjs
+```
+
+Open http://localhost:3000. For the faster production build:
+
+```bash
+cd frontend && npm run build && cd ..
+node scripts/dev.mjs --prod
+```
+
+Start with **Full rendezvous and docking** in Mission Control. Press play and raise the speed: the simulated mission lasts 80 minutes.
+
+The engine also works without the interface:
+
+```python
+from odyssey_sim.engine.simulator import Simulator
+from odyssey_sim.scenarios.presets import PRESETS
+
+sim = Simulator(PRESETS["full-mission"])
+history = sim.advance(1_000_000)  # one row per second, columns in odyssey_sim.engine.columns
+print(sim.outcome, sim.outcome_reasons)
+```
+
+## Settings
+
+No setting is needed for local use. `.env.example` lists them all.
+
+| Variable | Read by | Default | Meaning |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | API | SQLite in `data/` | PostgreSQL address. Install the driver with `uv sync --extra postgres` |
+| `ODYSSEY_ALLOWED_ORIGINS` | API | localhost:3000 | Web addresses allowed to call the API directly, separated by commas |
+| `ODYSSEY_API_URL` | web **build** | http://127.0.0.1:8000 | Where the web server finds the API. Fixed when `next build` runs |
+| `NEXT_PUBLIC_ODYSSEY_SHARED` | web **build** | off | `1` gives each browser its own private workspace. Use it on any public installation |
+| `ODYSSEY_DIST_DIR` | web | `.next` | Build folder |
+| `PORT`, `API_PORT`, `HOST` | `scripts/dev.mjs` | 3000, 8000, 127.0.0.1 | `HOST=0.0.0.0` opens the application to the local network |
+| `PLAYWRIGHT_CHROMIUM` | browser tests | Playwright's own | Path of another Chromium |
+
+`.env` files are not loaded automatically. Set the variables in the shell or on the host.
+
+## Test it
+
+```bash
+uv run pytest
+uv run ruff check .
+cd frontend && npm run typecheck && npm run lint && npm test
+cd frontend && npx playwright install chromium && npm run e2e   # builds its own copy
+```
+
+What the tests prove is described in [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md).
+
+## Put it online
+
+The web application and the API are separate services.
+
+1. Run the API on any host for Python with a PostgreSQL database: `uvicorn odyssey_api.main:app --host 0.0.0.0 --timeout-keep-alive 75`.
+   Keep the 75 s: with the default of 5 s, requests occasionally hit a connection that has just closed.
+2. Build `frontend/` with `ODYSSEY_API_URL` set to the API and `NEXT_PUBLIC_ODYSSEY_SHARED=1`. Vercel works with `frontend` as the root folder.
+3. Put a rate limit in front of the API. The application has no accounts, quota or limit of its own, and each run costs processor time and storage.
+
+## Documents
+
+| | |
+| --- | --- |
+| [Technical model](docs/TECHNICAL_MODEL.md) | Equations, frames, assumptions, limits, measured accuracy |
+| [Architecture](docs/ARCHITECTURE.md) | Parts, decisions and data flow |
+| [Testing strategy](docs/TESTING_STRATEGY.md) | What is checked and against what |
+| [Design system](docs/DESIGN_SYSTEM.md), [design references](docs/DESIGN_REFERENCES.md) | Look, colour and where the ideas came from |
+| [Development status](docs/DEVELOPMENT_STATUS.md) | What is done, known limits, next steps |
+| [Plan](docs/PROJECT_ODYSSEY_PLAN.md), [skill usage](docs/SKILL_USAGE.md) | How it was built |
+
+## Credits
+
+Earth imagery: NASA Blue Marble Next Generation (April 2004), NASA Black Marble (2016) and VIIRS / Suomi NPP true-colour imagery of 20 and 22 March
+2023 from NASA GIBS, from which `scripts/build_clouds.py` derives the cloud layer. NASA does not endorse this project. Spacecraft models are original and
+do not depict real vehicles.

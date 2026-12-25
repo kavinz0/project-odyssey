@@ -1,0 +1,54 @@
+# Development status
+
+**24 December 2026. Version 1.0.0. All phases of the plan are built. The code is in a private GitHub repository. The app runs locally and is not hosted online.**
+
+## Phases
+
+| Phase | State | Where |
+| --- | --- | --- |
+| 0 Audit, plan, architecture | done | `docs/` |
+| 1 Design tokens, shell, components | done | `frontend/app/globals.css`, `frontend/components/{ui,shell}` |
+| 2 Orbital engine | done | `simulation/odyssey_sim/{orbital,propagation,frames,relative_motion}` |
+| 3 3D environment | done | `frontend/components/scene` |
+| 4 Mission Control | done | `frontend/components/mission`, `frontend/lib/{mission,playback}.ts` |
+| 5 Navigation | done | `simulation/odyssey_sim/{navigation,estimation}` |
+| 6 Guidance | done | `simulation/odyssey_sim/guidance` |
+| 7 Rendezvous and docking | done | `simulation/odyssey_sim/{docking,constraints,engine}` |
+| 8 Results, comparison, reports | done | `backend/odyssey_api/{runs.py,report}` |
+| 9 Visual review | done on desktop, tablet and phone sizes | |
+| 10 Tests, profiling, security review, build | done; CI workflow written but never run on GitHub | `.github/workflows/ci.yml` |
+| Publishing | code in a private repository; hosting **not done**, needs the owner's accounts and approval | see README, "Put it online" |
+
+## Known limits
+
+Physics limits are in [TECHNICAL_MODEL.md](TECHNICAL_MODEL.md). Limits of the software:
+
+* **No accounts, quota or rate limit.** With `NEXT_PUBLIC_ODYSSEY_SHARED=1` each browser holds a random key to its own data. Whoever has the key has the
+  data, and losing the browser storage loses access. A public installation needs a rate limit in front of the API.
+* **PostgreSQL is untested.** The code path exists; every test so far ran on SQLite. Try it before relying on it.
+* **No migrations.** Tables are created when missing. A later change to a table needs a migration tool.
+* **Only Chromium was tested**, on a Mac with Apple M2. Phone tests use emulation.
+* **The library list is fixed** in `backend/odyssey_api/library.json`; there is no search of outside databases.
+
+No open defects are known.
+
+## Defects found late and fixed
+
+| Defect | Cause | Protection |
+| --- | --- | --- |
+| Occasional failed request | Web server and API closed idle connections at the same moment | API waits 75 s |
+| Deleted scenario visible once more; success reported before saving | The transaction was committed after the response | Test on the order of commit and response |
+| Server error when two processes advance one run | Key conflict was not translated | Status 409 and a test |
+| Server errors for extreme numbers and damaged pictures | Missing bounds | Bounds and tests |
+
+## Possible next steps
+
+1. Host the app: API host with PostgreSQL, web application. First check the PostgreSQL path.
+2. Compare a free-drift case with GMAT and add the result to the technical model.
+3. Elliptical-orbit relative motion (Yamanaka and Ankersen), which removes the eccentricity limit of planning and filtering.
+4. Individual thrusters with minimum pulse and torque coupling.
+
+## If you continue development
+
+Run `uv run pytest` before and after any engine change. If recorded columns or results change on purpose, raise `MODEL_VERSION` and run
+`uv run python scripts/export_fixtures.py`, so that the display code is compared with the new values.

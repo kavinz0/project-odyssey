@@ -3,7 +3,7 @@ import { Download, EllipsisVertical, Image as ImageIcon, Maximize2, RotateCcw, T
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { download, met, sig, slug } from "@/lib/format";
+import { brief, download, met, sig, slug } from "@/lib/format";
 import type { History } from "@/lib/history";
 import type { Playback } from "@/lib/playback";
 import { useTick } from "@/lib/playback";
@@ -390,7 +390,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
                 </svg>
                 <span className={legendRow && s.short ? "@max-[19rem]:hidden" : undefined}>{legendRow ? s.label.replace("-track", "") : s.label}</span>
                 {legendRow && s.short && <span className="hidden @max-[19rem]:inline">{s.short}</span>}
-                <span className="num text-ink">{v === null || v === undefined ? "–" : Math.abs(v) < (def.minSpan ?? 0) * 1e-3 ? "0" : sig(v, legendRow ? 3 : (def.digits ?? 4))}</span>
+                <span className="num text-ink">{v === null || v === undefined ? "–" : Math.abs(v) < (def.minSpan ?? 0) * 1e-3 ? "0" : legendRow ? brief(v) : sig(v, def.digits ?? 4)}</span>
               </button>
             );
           })}

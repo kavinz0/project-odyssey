@@ -41,6 +41,19 @@ free-drift predictions for drawing. Fixtures exported from the Python engine che
 **AD-8. One report model.** The API builds a list of typed blocks from the stored run. The browser preview
 and the PDF both render that list, so they cannot disagree.
 
+**AD-9. 3D code loads only where it is needed.** three.js and the scene are one lazily loaded part, mounted when a page
+first shows a viewport (`components/scene/viewport.tsx`). Pages that only need a picture or the frame counter talk to it through
+`components/scene/bridge.ts`, which has no three.js import. Earth pictures are decoded off the main thread; the 2K set is shown
+first and replaced by the size the quality setting asks for.
+
+**AD-10. The API trusts nothing.** Scenario numbers have bounds, so extreme input gives a message and not an overflow. Bodies are
+counted while they arrive and stop at 12 MB. Report pictures are decoded and size-checked before use. Every row belongs to a
+workspace, and every query filters by it. Locks per run come from a fixed pool, so unknown ids cannot grow memory.
+
+**AD-11. Local by default.** `scripts/dev.mjs` listens on 127.0.0.1. The API keeps idle connections for 75 s because the Next.js
+proxy and uvicorn otherwise both close them at 5 s, and a request sent at that moment fails (measured: 18 of 420 requests with the default,
+none of 420 with 75 s).
+
 ## Data flow of a live run
 
 1. `POST /api/runs` with a scenario stores the run and its initial checkpoint.
@@ -52,3 +65,11 @@ and the PDF both render that list, so they cannot disagree.
 
 SQLite by default (`data/odyssey.db`), PostgreSQL when `DATABASE_URL` is set. Tables: `scenarios`, `runs`, `segments`,
 `events`, `experiments`, `experiment_cases`, `activity`.
+
+## Deployment shape
+
+The web server forwards `/api` to the address in `ODYSSEY_API_URL`, which is fixed at build time. Because the checkpoint of every run is stored,
+any API process can continue any run, so the API can be restarted or scaled without losing a mission. The locks that order requests for one run
+live inside a process; between processes the segment key in the database decides, and the slower request gets status 409 and can be repeated.
+
+Every change is committed before its response is sent, so a client that reloads right after a change sees it.

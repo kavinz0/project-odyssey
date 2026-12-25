@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { covarianceEllipse } from "@/lib/analysis";
 import { averaging, feedback, filter1d, integrate } from "@/lib/demos";
-import { distance, duration, fixed, grouped, met, sig, slug } from "@/lib/format";
+import { brief, distance, duration, fixed, grouped, met, sig, slug } from "@/lib/format";
 import { History } from "@/lib/history";
 import { Playback, type PlaybackMeta } from "@/lib/playback";
 import { differences, flatten, settingName } from "@/lib/results";
@@ -131,6 +131,9 @@ describe("numbers as text", () => {
   });
   it("shows a dash for missing values", () => {
     for (const v of [null, undefined, NaN, Infinity]) expect([fixed(v), grouped(v), sig(v), met(v), duration(v)]).toEqual(Array(5).fill("–"));
+  });
+  it("shortens numbers for a crowded legend", () => {
+    expect([brief(-0.00188), brief(0.3267), brief(-51.412), brief(2e-4), brief(0), brief(null)]).toEqual(["−0.002", "0.327", "−51.4", "2.00×10⁻⁴", "0", "–"]);
   });
   it("keeps significant digits", () => {
     expect([sig(0.012345), sig(1234.5), sig(0), sig(6.02e23), sig(-4.5e-7, 2)]).toEqual(["0.0123", "1,235", "0", "6.02×10²³", "−4.5×10⁻⁷"]);

@@ -27,6 +27,9 @@ export function sig(v: number | null | undefined, digits = 3): string {
   return grouped(v, d);
 }
 
+/** At most five digits and never a power of ten above 0.0005, for legends with three values in a row. */
+export const brief = (v: number | null | undefined) => (ok(v) && Math.abs(v) < 1 && Math.abs(v) >= 5e-4 ? fixed(v, 3) : sig(v));
+
 /** Splits a distance into number and unit so that the unit can sit in its own column. */
 export function distance(v: number | null | undefined, unit: "auto" | "m" | "km" = "auto"): [string, string] {
   if (!ok(v)) return [NONE, "m"];
