@@ -18,7 +18,7 @@ from .db import ActivityRow, RunRow, SegmentRow, now
 
 MAX_STEPS_PER_CALL = 6000
 
-# One request at a time may move a run forward. On several hosts the segment primary key is the backstop.
+# One request at a time may move a run forward. Between servers, PostgreSQL locks the row of the run (see main.owned).
 # A fixed number of locks is shared by all runs, so requests for unknown ids cannot fill the memory.
 _locks = [threading.Lock() for _ in range(256)]
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": { "root": "frontend/", "framework": "nextjs" },
+    "api": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "backend.odyssey_api.main:app",
+      "functions": {
+        "backend/odyssey_api/main.py": {
+          "maxDuration": 120,
+          "excludeFiles": "{frontend/**,docs/**,scripts/**,data/**,assets-src/**,**/tests/**,ODYSSEY_OUTREACH/**}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

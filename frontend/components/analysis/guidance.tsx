@@ -71,7 +71,7 @@ function Side() {
             <Row label="Settling time" value={m.settling_time_s === null || m.settling_time_s === undefined ? "–" : fixed(m.settling_time_s, 0)} unit="s" title="Until the tracking error stays below 1 m" />
             <Row label="Total Δv" value={fixed(m.delta_v_mps, 3)} unit="m/s" />
             <Row label="Propellant" value={fixed(m.propellant_kg, 3)} unit="kg" />
-            <Row label="Compute time per step" value={fixed(m.guidance_mean_us, 0)} unit="µs" title="Mean time spent in the control law on this computer" />
+            <Row label="Compute time per step" value={fixed(m.guidance_mean_us, 0)} unit="µs" title="Mean time spent in the control law, on the computer that runs the engine" />
           </Rows>
         </Section>
       )}
@@ -105,7 +105,7 @@ const METRICS: { key: string; label: string; unit: string; note?: string }[] = [
   { key: "delta_v_mps", label: "Total Δv", unit: "m/s" },
   { key: "final_lateral_offset_m", label: "Lateral offset at the end", unit: "m" },
   { key: "violation_count", label: "Limit violations", unit: "" },
-  { key: "guidance_mean_us", label: "Compute time per step", unit: "µs", note: "On this computer" },
+  { key: "guidance_mean_us", label: "Compute time per step", unit: "µs", note: "On the computer that runs the engine" },
 ];
 
 /** One row per control law: a dot at the mean, a bar of one standard deviation, a thin line from minimum to maximum. */

@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, LargeBinary, String, Text, create_engine, event
+from sqlalchemy import JSON, Float, ForeignKey, Integer, LargeBinary, String, Text, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def database_url() -> str:
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
+        if os.environ.get("VERCEL"):
+            raise RuntimeError("DATABASE_URL is not set. Connect a PostgreSQL database to the project on Vercel.")
         folder = ROOT / "data"
         folder.mkdir(exist_ok=True)
         return f"sqlite:///{folder / 'odyssey.db'}"
@@ -107,7 +109,10 @@ class ActivityRow(Base):
     link: Mapped[str] = mapped_column(String(200), default="")
 
 
-engine = create_engine(database_url(), pool_pre_ping=True)
+_url = database_url()
+# Prepared statements belong to one connection. A connection pooler in front of PostgreSQL hands out another one each time.
+_args = {"prepare_threshold": None} if _url.startswith("postgresql+psycopg:") else {}
+engine = create_engine(_url, pool_pre_ping=True, connect_args=_args)
 Session = sessionmaker(engine, expire_on_commit=False)
 
 if engine.dialect.name == "sqlite":
@@ -122,5 +127,9 @@ if engine.dialect.name == "sqlite":
         cur.close()
 
 
-def init() -> None:
-    Base.metadata.create_all(engine)
+def init(on=engine) -> None:
+    with on.begin() as con:
+        if on.dialect.name == "postgresql":
+            # Several servers can start at once. Only one may create the tables, the others wait and find them.
+            con.execute(text("SELECT pg_advisory_xact_lock(7239001)"))
+        Base.metadata.create_all(con)

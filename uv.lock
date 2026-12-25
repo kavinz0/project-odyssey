@@ -453,16 +453,12 @@ dependencies = [
     { name = "fastapi" },
     { name = "matplotlib" },
     { name = "numpy" },
+    { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "reportlab" },
     { name = "scipy" },
     { name = "sqlalchemy" },
     { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-postgres = [
-    { name = "psycopg", extra = ["binary"] },
 ]
 
 [package.dev-dependencies]
@@ -479,14 +475,13 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.121" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "numpy", specifier = ">=2.1" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "scipy", specifier = ">=1.14" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
-provides-extras = ["postgres"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -25,7 +25,8 @@ Physics limits are in [TECHNICAL_MODEL.md](TECHNICAL_MODEL.md). Limits of the so
 
 * **No accounts, quota or rate limit.** With `NEXT_PUBLIC_ODYSSEY_SHARED=1` each browser holds a random key to its own data. Whoever has the key has the
   data, and losing the browser storage loses access. A public installation needs a rate limit in front of the API.
-* **PostgreSQL is untested.** The code path exists; every test so far ran on SQLite. Try it before relying on it.
+* **PostgreSQL is tested by hand only** (version 18, all API tests). GitHub runs the tests on SQLite.
+* **A run needs 0.7 to 3.7 MB of storage.** Nothing is deleted automatically, so a small database fills after some hundred runs.
 * **No migrations.** Tables are created when missing. A later change to a table needs a migration tool.
 * **Only Chromium was tested**, on a Mac with Apple M2. Phone tests use emulation.
 * **The library list is fixed** in `backend/odyssey_api/library.json`; there is no search of outside databases.

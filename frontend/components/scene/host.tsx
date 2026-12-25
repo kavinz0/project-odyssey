@@ -60,11 +60,17 @@ function Renderer({ sky, far, near, onSlow }: { sky: THREE.Scene; far: THREE.Sce
       gl.clearDepth();
       gl.render(near, cam);
     };
-    bridge.capture = (type = "image/png") => {
+    bridge.capture = (type = "image/png", width = Infinity) => {
       const { gl, advance } = get();
       advance(performance.now() / 1000);
       draw.current();
-      return gl.domElement.toDataURL(type, 0.9);
+      const c = gl.domElement;
+      if (c.width <= width) return c.toDataURL(type, 0.9);
+      const small = document.createElement("canvas");
+      small.width = width;
+      small.height = Math.round((c.height * width) / c.width);
+      small.getContext("2d")!.drawImage(c, 0, 0, small.width, small.height);
+      return small.toDataURL(type, 0.85);
     };
     view.invalidate = invalidate;
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __scene: { view, get, useScene } });

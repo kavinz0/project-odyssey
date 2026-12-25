@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const api = process.env.ODYSSEY_API_URL ?? "http://127.0.0.1:8000";
+// On Vercel, vercel.json sends /api to the engine, and strangers use the application: each browser gets its own workspace.
+const vercel = !!process.env.VERCEL;
 
 const dev = process.env.NODE_ENV === "development";
 const csp = [
@@ -26,7 +28,8 @@ const config: NextConfig = {
   agentRules: false,
   // The browser talks to one origin. The API address is only known to the server. Next.js writes it into the build,
   // so ODYSSEY_API_URL has to be set for `next build`, not only for `next start`.
-  rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
+  rewrites: async () => (vercel ? [] : [{ source: "/api/:path*", destination: `${api}/api/:path*` }]),
+  env: vercel ? { NEXT_PUBLIC_ODYSSEY_SHARED: "1" } : {},
   headers: async () => [
     {
       source: "/:path*",

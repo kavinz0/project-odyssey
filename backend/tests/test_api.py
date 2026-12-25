@@ -1,9 +1,7 @@
 import csv
 import io
-import os
-import tempfile
-
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -15,7 +13,7 @@ from odyssey_sim.engine.columns import COLUMNS, INDEX
 from odyssey_sim.engine.simulator import Simulator
 from odyssey_sim.scenarios.presets import PRESETS
 from pypdf import PdfReader
-from sqlalchemy import event
+from sqlalchemy import create_engine, event
 
 SHORT = "guidance-comparison"
 
@@ -307,8 +305,12 @@ def test_changes_are_committed_before_the_response(c):
         event.remove(db.engine, "commit", committed)
 
 
+postgres = pytest.mark.skipif(db.engine.dialect.name != "postgresql", reason="needs ODYSSEY_TEST_POSTGRES")
+
+
+@pytest.mark.skipif(db.engine.dialect.name != "sqlite", reason="PostgreSQL locks the row, see the next tests")
 def test_two_processes_on_one_run_give_a_conflict(c, monkeypatch):
-    """The lock works inside one process. Between processes the segment key decides, and the loser is told to retry."""
+    """SQLite has no row locks. Between processes the segment key decides, and the loser is told to retry."""
     rid = start(c)
     real = runs.simulator_at_end
 
@@ -325,3 +327,55 @@ def test_two_processes_on_one_run_give_a_conflict(c, monkeypatch):
     advance(c, rid, 50)
     _, h = history(c, rid)
     assert np.array_equal(h[:, 0], np.arange(100))
+
+
+@postgres
+def test_several_servers_on_one_run_take_turns(c, monkeypatch):
+    """Servers do not share the locks in memory. The row lock makes the second request continue where the first ended."""
+    rid = start(c)
+    monkeypatch.setattr(runs, "lock", lambda _: threading.Lock())
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda _: c.post(f"/api/runs/{rid}/advance", json={"seconds": 50}).status_code, range(4)))
+    assert codes == [200] * 4
+    t = history(c, rid)[1][:, 0]
+    assert np.array_equal(t, np.arange(200.0))  # every step once, none missing
+
+
+@postgres
+def test_several_servers_can_start_on_an_empty_database(fresh_database):
+    engines = [create_engine(fresh_database.replace("postgresql://", "postgresql+psycopg://")) for _ in range(6)]
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(db.init, engines))
+
+
+@postgres
+def test_text_that_the_database_refuses_is_an_input_error(c):
+    r = c.post("/api/runs", json={"config": config(), "name": "a\x00b"})
+    assert r.status_code == 422 and r.json()["detail"]
+    assert c.get("/api/runs/a%00b").status_code == 422
+
+
+def test_large_responses_arrive_in_pieces(c):
+    """Hosts that run the API as a function refuse a single block above 4.5 MB, but not a response in pieces."""
+    rid = start(c, key="simple-rendezvous")
+    finish(c, rid)
+    sizes, headers = [], {}
+
+    async def spy(scope, receive, send):
+        async def watched(m):
+            if m["type"] == "http.response.start":
+                headers.update(m["headers"])
+            else:
+                sizes.append(len(m.get("body", b"")))
+            await send(m)
+
+        await app(scope, receive, watched)
+
+    client = TestClient(spy)
+    whole = client.get(f"/api/runs/{rid}/history", headers={"accept-encoding": "identity"})
+    assert sum(sizes) == len(whole.content) > 2_000_000 and max(sizes) <= 1_000_000
+    assert b"content-length" not in headers
+    assert len(binary.parse(whole.content)[1]) > 1000
+    sizes.clear(), headers.clear()
+    assert client.get("/api/health").status_code == 200
+    assert b"content-length" in headers and len(sizes) == 1

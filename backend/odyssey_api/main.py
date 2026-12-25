@@ -30,7 +30,7 @@ from odyssey_sim.scenarios.presets import PRESETS
 from odyssey_sim.scenarios.schema import Algorithm, Scenario
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import delete, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 
 from . import db, library, orbital, runs, validation
 from .db import ActivityRow, CaseRow, ExperimentRow, RunRow, ScenarioRow
@@ -103,6 +103,39 @@ class LimitBody:
 
 app.add_middleware(LimitBody)
 
+PIECE = 1_000_000
+
+
+class InPieces:
+    """Sends large responses in pieces. Hosts that run the API as a function refuse a single block above 4.5 MB."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        start = None
+
+        async def pieces(m):
+            nonlocal start
+            if m["type"] == "http.response.start":
+                start = m  # held back until the size of the first block is known
+                return
+            body = m.get("body", b"") if m["type"] == "http.response.body" else b""
+            if start:
+                if len(body) > PIECE:
+                    start = {**start, "headers": [h for h in start["headers"] if h[0].lower() != b"content-length"]}
+                await send(start)
+                start = None
+            while len(body) > PIECE:
+                await send({"type": "http.response.body", "body": body[:PIECE], "more_body": True})
+                body = body[PIECE:]
+            await send({**m, "body": body} if m["type"] == "http.response.body" else m)
+
+        await self.app(scope, receive, pieces if scope["type"] == "http" else send)
+
+
+app.add_middleware(InPieces)
+
 
 def problems(errors) -> list[dict]:
     out = []
@@ -134,6 +167,11 @@ async def overflow(_: Request, e: ArithmeticError):
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+@app.exception_handler(DataError)
+async def refused_value(_: Request, e: DataError):
+    return JSONResponse({"detail": "The input contains a character or value that cannot be stored."}, status_code=422)
+
+
 @app.exception_handler(runs.Conflict)
 async def conflict(_: Request, e: runs.Conflict):
     return JSONResponse({"detail": str(e)}, status_code=409)
@@ -141,7 +179,7 @@ async def conflict(_: Request, e: runs.Conflict):
 
 @app.exception_handler(IntegrityError)
 async def concurrent_change(_: Request, e: IntegrityError):
-    # The lock per run works inside one process. Between processes the primary keys decide.
+    # SQLite has no row locks: between processes the primary keys decide.
     return JSONResponse({"detail": "Another request changed this at the same moment. Try again."}, status_code=409)
 
 
@@ -163,8 +201,9 @@ S = Annotated[object, Depends(session, scope="function")]
 W = Annotated[str, Depends(workspace)]
 
 
-def owned(s, model, id_: str, ws: str, what: str):
-    row = s.get(model, id_)
+def owned(s, model, id_: str, ws: str, what: str, lock: bool = False):
+    """The row, if it belongs to this workspace. With lock, other servers wait for the end of this transaction."""
+    row = s.get(model, id_, with_for_update=lock or None)
     if row is None or row.workspace != ws:
         raise HTTPException(404, f"{what} not found.")
     return row
@@ -356,7 +395,7 @@ def delete_run(id_: str, s: S, ws: W):
 def advance_run(id_: str, q: Advance, ws: W):
     # The lock is taken before the transaction starts, so the second caller reads what the first one stored.
     with runs.lock(id_), db.Session() as s, s.begin():
-        run = owned(s, RunRow, id_, ws, "Run")
+        run = owned(s, RunRow, id_, ws, "Run", lock=True)
         stored = runs.history(s, id_) if q.after is not None and q.after < run.t - 1e-6 else None
         if stored is not None and len(stored) and (newer := stored[stored[:, 0] > q.after + 1e-6]).size:
             sim, _ = runs.simulator_at_end(s, run)
@@ -369,7 +408,7 @@ def advance_run(id_: str, q: Advance, ws: W):
 @app.post("/api/runs/{id_}/command")
 def command_run(id_: str, q: Command, ws: W):
     with runs.lock(id_), db.Session() as s, s.begin():
-        run = owned(s, RunRow, id_, ws, "Run")
+        run = owned(s, RunRow, id_, ws, "Run", lock=True)
         sim, cut = runs.command(s, run, q.t, q.kind, q.params)
         return {**run_header(run, sim), "truncate_from": cut}
 

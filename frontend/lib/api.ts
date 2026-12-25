@@ -15,13 +15,15 @@ export class ApiError extends Error {
 }
 
 const KEY = "odyssey.workspace";
+const SHARED = process.env.NEXT_PUBLIC_ODYSSEY_SHARED === "1";
+const OFFLINE = `The simulation engine cannot be reached. ${SHARED ? "Try again in a moment." : "Check that the API server is running."}`;
 
 /**
  * Data is grouped by workspace. A local install uses "local". On a shared deployment every browser makes its own
  * random id, which works as the key to its data.
  */
 export function workspace(): string {
-  if (process.env.NEXT_PUBLIC_ODYSSEY_SHARED !== "1") return "local";
+  if (!SHARED) return "local";
   let id = localStorage.getItem(KEY);
   if (!id || !/^[0-9a-f]{32}$/.test(id)) {
     id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -44,12 +46,12 @@ async function request(method: string, path: string, body?: unknown, signal?: Ab
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
-    throw new ApiError("The simulation engine cannot be reached. Check that the API server is running.", 0);
+    throw new ApiError(OFFLINE, 0);
   }
   if (res.ok) return res;
   const data = await res.json().catch(() => null);
   if (res.status >= 500 && !data)
-    throw new ApiError("The simulation engine cannot be reached. Check that the API server is running.", res.status);
+    throw new ApiError(OFFLINE, res.status);
   const problems: Problem[] = data?.problems ?? [];
   const detail = typeof data?.detail === "string" ? data.detail : `The request failed with status ${res.status}.`;
   const more = problems.map((p) => (p.path ? `${p.path}: ${p.message}` : p.message)).join("; ");

@@ -52,7 +52,7 @@ export function StatusBar() {
       <span className="ml-auto" />
       <span className="hidden lg:inline">Educational model, not for real spacecraft</span>
       <Status tone={online === false ? "fail" : online ? "ok" : "neutral"}>
-        {online === false ? "Engine offline" : online ? "Local simulation engine" : "Connecting"}
+        {online === false ? "Engine offline" : online ? "Simulation engine online" : "Connecting"}
       </Status>
       {health && <span className="num hidden sm:inline">model {health.model_version}</span>}
     </footer>

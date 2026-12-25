@@ -64,12 +64,13 @@ No setting is needed for local use. `.env.example` lists them all.
 
 | Variable | Read by | Default | Meaning |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | API | SQLite in `data/` | PostgreSQL address. Install the driver with `uv sync --extra postgres` |
+| `DATABASE_URL` | API | SQLite in `data/` | PostgreSQL address |
 | `ODYSSEY_ALLOWED_ORIGINS` | API | localhost:3000 | Web addresses allowed to call the API directly, separated by commas |
 | `ODYSSEY_API_URL` | web **build** | http://127.0.0.1:8000 | Where the web server finds the API. Fixed when `next build` runs |
-| `NEXT_PUBLIC_ODYSSEY_SHARED` | web **build** | off | `1` gives each browser its own private workspace. Use it on any public installation |
+| `NEXT_PUBLIC_ODYSSEY_SHARED` | web **build** | off, on at Vercel | `1` gives each browser its own private workspace. Use it on any public installation |
 | `ODYSSEY_DIST_DIR` | web | `.next` | Build folder |
 | `PORT`, `API_PORT`, `HOST` | `scripts/dev.mjs` | 3000, 8000, 127.0.0.1 | `HOST=0.0.0.0` opens the application to the local network |
+| `ODYSSEY_TEST_POSTGRES` | API tests | off | Server for a test on PostgreSQL, such as `postgresql://user@127.0.0.1:5432`. Each test process creates its own database |
 | `PLAYWRIGHT_CHROMIUM` | browser tests | Playwright's own | Path of another Chromium |
 | `PLAYWRIGHT_SOFTWARE_GL` | browser tests | off | `1` draws the 3D view without the graphics card, as on GitHub |
 
@@ -88,11 +89,15 @@ What the tests prove is described in [docs/TESTING_STRATEGY.md](docs/TESTING_STR
 
 ## Put it online
 
-The web application and the API are separate services.
+**On Vercel**, `vercel.json` builds the web application and the API as two services of one project. Connect the repository, connect a PostgreSQL
+database (it sets `DATABASE_URL`) and add a rate limit for `/api/` in the project's firewall. The Python packages
+are above the normal size limit, so the project needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. Every push to `main` is then published.
+
+**Elsewhere**, run the two parts separately.
 
 1. Run the API on any host for Python with a PostgreSQL database: `uvicorn odyssey_api.main:app --host 0.0.0.0 --timeout-keep-alive 75`.
    Keep the 75 s: with the default of 5 s, requests occasionally hit a connection that has just closed.
-2. Build `frontend/` with `ODYSSEY_API_URL` set to the API and `NEXT_PUBLIC_ODYSSEY_SHARED=1`. Vercel works with `frontend` as the root folder.
+2. Build `frontend/` with `ODYSSEY_API_URL` set to the API and `NEXT_PUBLIC_ODYSSEY_SHARED=1`.
 3. Put a rate limit in front of the API. The application has no accounts, quota or limit of its own, and each run costs processor time and storage.
 
 ## Documents

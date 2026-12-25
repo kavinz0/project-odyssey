@@ -5,7 +5,7 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 
 | Suite | Tests | Time* | Command |
 | --- | --- | --- | --- |
-| Engine and API (pytest, 4 processes) | 180 | 20 to 75 s | `uv run pytest` |
+| Engine and API (pytest, 4 processes) | 184, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
 | Display code (Vitest) | 54 | 1 s | `cd frontend && npm test` |
 | Browser (Playwright, production build) | 17, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
 | Style and types | | 15 s | `uv run ruff check .`, `npm run typecheck`, `npm run lint` |
@@ -44,6 +44,9 @@ Real HTTP requests against a temporary database: segments, rewinding commands, r
 size and values, damaged pictures, unknown ids. Two tests protect the storage order: changes are committed before the response, and two processes
 on one run give a clean conflict.
 
+With `ODYSSEY_TEST_POSTGRES` the same tests run on a PostgreSQL server, together with three more: several servers on one run take turns, several
+servers can start on an empty database, and text that PostgreSQL refuses gives a clear error. GitHub runs only the SQLite version.
+
 ## Browser
 
 A production build, its own API and an empty database. Each test has its own workspace. Tests operate the interface as a person does: start a
@@ -62,6 +65,5 @@ found are now tests.
 ## Not covered
 
 * Other browsers than Chromium, and real phones. The phone tests use an emulated device.
-* PostgreSQL. The code path exists, but it has not been run against a server.
 * Long sessions and many simultaneous users.
 * Comparison with flight data or with an established tool such as GMAT.

@@ -63,7 +63,7 @@ none of 420 with 75 s).
 
 ## Persistence
 
-SQLite by default (`data/odyssey.db`), PostgreSQL when `DATABASE_URL` is set. Tables: `scenarios`, `runs`, `segments`,
+SQLite by default (`data/odyssey.db`), PostgreSQL when `DATABASE_URL` is set. Several servers can share it: a request that moves a run forward locks its row. Tables: `scenarios`, `runs`, `segments`,
 `events`, `experiments`, `experiment_cases`, `activity`.
 
 ## Deployment shape

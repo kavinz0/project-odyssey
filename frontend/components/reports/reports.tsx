@@ -26,6 +26,8 @@ interface Picture {
   caption: string;
 }
 const MAX_PICTURES = 6;
+/** Pixels. Sharp across a printed page, and six pictures stay below the 4.5 MB a hosted API accepts per request. */
+const PICTURE_WIDTH = 1600;
 
 /** Picks a moment and a camera, then takes the picture from the running 3D view. */
 function PictureDialog({ run, open, onClose, onAdd }: { run: RunSummary; open: boolean; onClose: () => void; onAdd: (p: Picture) => void }) {
@@ -45,7 +47,7 @@ function PictureDialog({ run, open, onClose, onAdd }: { run: RunSummary; open: b
         className="mt-3 flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          const src = bridge.capture?.("image/jpeg");
+          const src = bridge.capture?.("image/jpeg", PICTURE_WIDTH);
           if (!src) return void toast.error("The 3D view is not ready yet");
           onAdd({ src, caption: caption.trim() || `State at ${met(studio.t)} mission time.` });
           setCaption("");
