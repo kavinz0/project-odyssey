@@ -2,7 +2,7 @@ import { expect, finishedRun, test } from "./helpers";
 
 test("pages fit a phone", async ({ page }) => {
   const run = await finishedRun(page);
-  for (const path of ["/", "/mission", "/orbital", "/rendezvous", "/navigation", "/guidance", "/docking", "/scenarios", "/results", `/results/${run.id}`, "/reports", "/library", "/learn", "/learn/elements", "/settings"]) {
+  for (const path of ["/", "/flight", "/analysis/orbital-mechanics", "/analysis/relative-motion", "/analysis/navigation", "/analysis/guidance", "/analysis/docking", "/lab/scenarios", "/lab/results", `/lab/results/${run.id}`, "/lab/reports", "/lab/library", "/lab/learn", "/lab/learn/elements", "/settings"]) {
     await page.goto(path);
     await expect(page.locator("main")).not.toBeEmpty();
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -12,7 +12,7 @@ test("pages fit a phone", async ({ page }) => {
 
 test("navigation and telemetry open as drawers", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   await page.getByRole("button", { name: "Telemetry" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("Separation");
   await page.keyboard.press("Escape");

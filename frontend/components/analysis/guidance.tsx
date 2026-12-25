@@ -404,7 +404,7 @@ export function GuidancePage() {
   const [tab, setTab] = useState<Tab>(id ? "compare" : "mission");
   const x = useExperiment(id);
   const past = useApi("experiments", api.experiments);
-  const show = (e: string) => router.replace(`/guidance?experiment=${e}`, { scroll: false });
+  const show = (e: string) => router.replace(`/analysis/guidance?experiment=${e}`, { scroll: false });
   return (
     <Workbench
       id={tab === "mission" ? "guidance" : "guidance-other"}

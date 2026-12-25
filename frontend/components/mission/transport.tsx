@@ -11,7 +11,7 @@ export function SpeedSelect({ value, onChange }: { value: Speed; onChange: (s: S
   return (
     <Select
       label="Playback speed"
-      className="!h-6 !w-24"
+      className="!h-8 !w-24"
       value={String(value)}
       onChange={(v) => onChange(v === "auto" ? "auto" : Number(v))}
       options={SPEEDS.map((s) => ({ value: String(s), label: s === "auto" ? "Auto" : `${s}×`, hint: s === "auto" ? "Fast in coasts, slow near contact" : undefined }))}
@@ -46,7 +46,7 @@ export function Transport() {
           </span>
         </div>
       )}
-      <div className="flex h-9 items-center gap-0.5 overflow-x-auto pr-3 pl-1.5">
+      <div className="flex h-11 items-center gap-0.5 overflow-x-auto pr-3 pl-1.5">
         <IconButton icon={RotateCcw} label="Back to start" side="top" onClick={reset} disabled={!run} />
         <IconButton icon={StepBack} label="Step back (,)" side="top" className="max-sm:hidden" onClick={() => void stepBy(-1)} disabled={!run} />
         <button
@@ -55,7 +55,7 @@ export function Transport() {
           title={`${mission.playing ? "Pause" : "Play"} (Space)`}
           disabled={!run}
           onClick={toggle}
-          className="mx-1 inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-sm bg-primary text-ink hover:bg-primary-2 disabled:opacity-40"
+          className="mx-1 inline-flex h-8 w-10 shrink-0 items-center justify-center rounded-sm bg-primary text-ink hover:bg-primary-2 disabled:opacity-40"
         >
           {mission.playing ? waiting ? <LoaderCircle size={15} className="animate-spin" aria-hidden /> : <Pause size={15} fill="currentColor" strokeWidth={0} aria-hidden /> : <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden />}
         </button>

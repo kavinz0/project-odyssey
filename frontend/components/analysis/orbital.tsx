@@ -233,7 +233,7 @@ function Now({ result, q }: { result: PropagateResult | null; q: PropagateReques
         <p className="text-ink-3">
           Point-mass Earth{q.j2 ? " with its equatorial bulge" : ""}
           {q.drag ? ", and drag in an exponential atmosphere that turns with the Earth" : ""}. No Moon, Sun or radiation pressure.{" "}
-          <Link href="/learn/two-body" className="text-link hover:underline">
+          <Link href="/lab/learn/two-body" className="text-link hover:underline">
             Read the lesson
           </Link>
         </p>
@@ -324,7 +324,7 @@ function FramesTab({ q }: { q: PropagateRequest }) {
         <p className="text-sm text-ink-3">
           Earth-fixed values use the epoch 2026-03-20 14:00 UTC, when the Earth has turned <span className="num">{fixed(out?.earth_rotation_deg, 3)}°</span> from the inertial X axis. Polar motion and nutation are left out.
         </p>
-        <Link href="/learn/frames" className="text-link hover:underline">
+        <Link href="/lab/learn/frames" className="text-link hover:underline">
           How the frames are defined
         </Link>
       </div>

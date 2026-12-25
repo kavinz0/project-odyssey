@@ -84,13 +84,13 @@ export function Compare({ ids }: { ids: string[] }) {
   return (
     <div className="h-full overflow-auto">
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b bg-bg-2 px-4 py-2">
-        <Link href="/results" aria-label="All results" title="All results" className="inline-flex size-7 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
+        <Link href="/lab/results" aria-label="All results" title="All results" className="inline-flex size-7 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
           <ArrowLeft size={15} aria-hidden />
         </Link>
         <h1 className="text-lg">Compare {ids.length} runs</h1>
       </header>
       {ready && state.error ? (
-        <Empty title="The runs could not be compared" action={<Button onClick={() => router.push("/results")}>All results</Button>}>{state.error}</Empty>
+        <Empty title="The runs could not be compared" action={<Button onClick={() => router.push("/lab/results")}>All results</Button>}>{state.error}</Empty>
       ) : !ready ? (
         <div className="grid gap-4 p-4 md:grid-cols-2">{[...Array(4)].map((_, i) => <div key={i} className="skeleton h-64" />)}</div>
       ) : (
@@ -103,7 +103,7 @@ export function Compare({ ids }: { ids: string[] }) {
               rows={recs.map((r, i) => [
                 <span key="n" className="inline-flex items-center gap-2">
                   <span aria-hidden className="h-0.5 w-4" style={{ background: COLORS[i] }} />
-                  <Link href={`/results/${r.run.id}`} className="hover:underline">
+                  <Link href={`/lab/results/${r.run.id}`} className="hover:underline">
                     {names[i]}
                   </Link>
                 </span>,

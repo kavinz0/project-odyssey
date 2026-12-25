@@ -90,6 +90,6 @@ export function useRunActions(after?: () => void) {
       setRename(r);
     },
     askDelete: (r: RunSummary[]) => setGone(r),
-    openInMission: (r: RunSummary) => router.push(`/mission?run=${r.id}`),
+    openInMission: (r: RunSummary) => router.push(`/flight?run=${r.id}`),
   };
 }

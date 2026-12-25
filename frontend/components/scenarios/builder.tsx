@@ -257,7 +257,7 @@ export function ScenarioBuilder() {
       const s = id && !copy ? await api.updateScenario(id, c) : await api.createScenario(copy ? { ...c, name: `${c.name}, copy`.slice(0, 120) } : c);
       load(s.config, s.id);
       opened.current = s.id;
-      router.replace(`/scenarios?open=${s.id}`, { scroll: false });
+      router.replace(`/lab/scenarios?open=${s.id}`, { scroll: false });
       refresh("scenarios", "overview");
       toast.success(copy ? `Saved as "${s.name}"` : "Scenario saved");
     } catch (e) {
@@ -270,13 +270,13 @@ export function ScenarioBuilder() {
     const m = useMission.getState();
     const source = id ? `scenario:${id}` : "";
     m.setDraft(c, source);
-    router.push("/mission");
+    router.push("/flight");
     void m.launch(c, c.name, source).then(() => refresh("runs", "overview"));
   };
   const open = (cfg: Scenario, key: string | null) => {
     load(cfg, key);
     opened.current = key;
-    router.replace(key ? `/scenarios?open=${key}` : "/scenarios", { scroll: false });
+    router.replace(key ? `/lab/scenarios?open=${key}` : "/lab/scenarios", { scroll: false });
     go(0);
   };
 

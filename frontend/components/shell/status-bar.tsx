@@ -33,7 +33,7 @@ export function StatusBar() {
   const mode = useScene((s) => s.mode);
   const rate = mission.playing ? mission.rate : 0;
   return (
-    <footer className="pane flex h-6 shrink-0 items-center gap-4 overflow-hidden border-t px-3 text-sm whitespace-nowrap text-ink-3">
+    <footer className="pane flex h-7 shrink-0 items-center gap-5 overflow-hidden border-t px-3 text-sm whitespace-nowrap text-ink-3">
       <span title="Time in the simulation, not the clock on the wall">
         Sim time{" "}
         <span className="num text-ink-2">

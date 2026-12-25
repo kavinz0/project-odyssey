@@ -147,12 +147,12 @@ export function ResultPage({ id }: { id: string }) {
   const router = useRouter();
   const box = useBox();
   const { data: rec, error } = useRecording(id, replay);
-  const act = useRunActions(() => router.push("/results"));
+  const act = useRunActions(() => router.push("/lab/results"));
   const [allConfig, setAllConfig] = useState(false);
   const defs = useMemo(() => chartDefs(rec?.run.config ?? null), [rec]);
   if (error)
     return (
-      <Empty title="This result could not be opened" action={<Button onClick={() => router.push("/results")}>All results</Button>}>
+      <Empty title="This result could not be opened" action={<Button onClick={() => router.push("/lab/results")}>All results</Button>}>
         {error.message}
       </Empty>
     );
@@ -162,7 +162,7 @@ export function ResultPage({ id }: { id: string }) {
   return (
     <div className="h-full overflow-auto">
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b bg-bg-2 px-4 py-2">
-        <Link href="/results" aria-label="All results" title="All results" className="inline-flex size-7 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
+        <Link href="/lab/results" aria-label="All results" title="All results" className="inline-flex size-7 items-center justify-center rounded-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
           <ArrowLeft size={15} aria-hidden />
         </Link>
         <h1 className="mr-auto truncate text-lg">{r?.name ?? "Mission result"}</h1>
@@ -171,7 +171,7 @@ export function ResultPage({ id }: { id: string }) {
             <Button size="sm" onClick={() => act.openInMission(r)}>
               <Radar size={14} aria-hidden /> Open in Mission Control
             </Button>
-            <Button size="sm" onClick={() => router.push(`/reports?run=${id}`)}>
+            <Button size="sm" onClick={() => router.push(`/lab/reports?run=${id}`)}>
               <FileText size={14} aria-hidden /> Write report
             </Button>
             <Menu

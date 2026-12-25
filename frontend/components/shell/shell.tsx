@@ -6,12 +6,12 @@ import { useApp } from "@/lib/app-store";
 import { lastRun } from "@/lib/last-run";
 import { mission, useMission } from "@/lib/mission";
 import { runState } from "@/lib/format";
+import { useEngineering } from "@/lib/settings";
 import { refresh } from "@/lib/use-api";
 import { SceneMount } from "../scene/viewport";
-import { Drawer } from "../ui/basic";
 import { CommandBar } from "./bar";
 import { Palette } from "./palette";
-import { NavList, Rail } from "./rail";
+import { MainNav } from "./rail";
 import { StatusBar } from "./status-bar";
 
 const editable = (t: EventTarget | null) =>
@@ -57,7 +57,7 @@ function useNotices() {
       if (mission.t > last && mission.playing)
         for (const e of mission.events)
           if (e.t > last && e.t <= mission.t && (e.severity === "warning" || e.severity === "critical" || e.severity === "success"))
-            useApp.getState().notify({ severity: e.severity, title: e.title, detail: e.detail, link: "/mission" });
+            useApp.getState().notify({ severity: e.severity, title: e.title, detail: e.detail, link: "/flight" });
       last = mission.t;
     });
     mission.onEnd = () => {
@@ -68,7 +68,7 @@ function useNotices() {
         severity: s.tone === "ok" ? "success" : s.tone === "fail" ? "critical" : s.tone === "limit" ? "caution" : "info",
         title: `${run.name}: ${s.label.toLowerCase()}`,
         detail: run.outcome_reasons[0],
-        link: `/results/${run.id}`,
+        link: `/lab/results/${run.id}`,
       });
       refresh("runs", "overview");
     };
@@ -99,8 +99,7 @@ function useLastRun() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const nav = useApp((s) => s.nav);
-  const setNav = useApp((s) => s.setNav);
+  const engineering = useEngineering();
   useKeys();
   useNotices();
   useHealth();
@@ -112,17 +111,14 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <div className="flex h-dvh flex-col">
         <CommandBar />
-        <div className="flex min-h-0 flex-1">
-          <Rail />
+        <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
+          <MainNav />
           <main id="main" className="relative min-h-0 min-w-0 flex-1" tabIndex={-1}>
             {children}
           </main>
         </div>
-        <StatusBar />
+        {engineering && <StatusBar />}
       </div>
-      <Drawer open={nav} onClose={() => setNav(false)} title="Project Odyssey">
-        <NavList open onNavigate={() => setNav(false)} />
-      </Drawer>
       <Palette />
       <SceneMount />
       <Toaster
@@ -130,7 +126,7 @@ export function Shell({ children }: { children: ReactNode }) {
         offset={{ bottom: 36, right: 12 }}
         theme="dark"
         toastOptions={{
-          style: { background: "var(--color-surface)", border: "1px solid var(--color-line-strong)", borderRadius: 4, color: "var(--color-ink)", fontFamily: "var(--font-sans)", fontSize: 13, boxShadow: "none" },
+          style: { background: "var(--color-surface)", border: "1px solid var(--color-line-strong)", borderRadius: 8, color: "var(--color-ink)", fontFamily: "var(--font-sans)", fontSize: 14, boxShadow: "none" },
           classNames: { description: "!text-ink-2" },
         }}
       />

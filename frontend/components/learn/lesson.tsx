@@ -29,14 +29,14 @@ export function LessonPage({ slug }: { slug: string }) {
   return (
     <div className="flex h-full">
       <nav aria-label="Lessons" className="w-60 shrink-0 overflow-auto border-r bg-bg-2 p-2 max-lg:hidden">
-        <Link href="/learn" className="mb-2 block rounded-sm px-2.5 py-1.5 text-ink-2 hover:bg-surface hover:text-ink">
+        <Link href="/lab/learn" className="mb-2 block rounded-sm px-2.5 py-1.5 text-ink-2 hover:bg-surface hover:text-ink">
           All lessons
         </Link>
         {GROUPS.map((g) => (
           <div key={g} className="mb-3">
             <p className="px-2.5 py-1 text-sm text-ink-3">{g}</p>
             {LESSONS.filter((l) => l.group === g).map((l) => (
-              <Link key={l.slug} href={`/learn/${l.slug}`} aria-current={l.slug === slug ? "page" : undefined} className={cx("block rounded-sm px-2.5 py-1.5", l.slug === slug ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface hover:text-ink")}>
+              <Link key={l.slug} href={`/lab/learn/${l.slug}`} aria-current={l.slug === slug ? "page" : undefined} className={cx("block rounded-sm px-2.5 py-1.5", l.slug === slug ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface hover:text-ink")}>
                 {l.title}
               </Link>
             ))}
@@ -46,7 +46,7 @@ export function LessonPage({ slug }: { slug: string }) {
       <div ref={scroller} className="min-w-0 flex-1 overflow-auto">
         <article className="mx-auto max-w-4xl px-5 py-7 text-base sm:px-10">
           <p className="text-ink-3">
-            <Link href="/learn" className="hover:underline lg:hidden">
+            <Link href="/lab/learn" className="hover:underline lg:hidden">
               Lessons,{" "}
             </Link>
             {lesson.group}
@@ -67,7 +67,7 @@ export function LessonPage({ slug }: { slug: string }) {
                   const r = lib.data?.find((x) => x.key === k);
                   return (
                     <li key={k}>
-                      <Link href={`/library?ref=${k}`} className="text-link hover:underline">
+                      <Link href={`/lab/library?ref=${k}`} className="text-link hover:underline">
                         {r ? r.title : k}
                       </Link>
                       {r && <span className="text-ink-3">, {r.year}</span>}
@@ -78,8 +78,8 @@ export function LessonPage({ slug }: { slug: string }) {
             </div>
           </footer>
           <nav aria-label="Previous and next lesson" className="mt-6 flex justify-between gap-4 border-t pt-4">
-            {prev ? <Link href={`/learn/${prev.slug}`} className="text-link hover:underline">Previous: {prev.title}</Link> : <span />}
-            {next && <Link href={`/learn/${next.slug}`} className="text-right text-link hover:underline">Next: {next.title}</Link>}
+            {prev ? <Link href={`/lab/learn/${prev.slug}`} className="text-link hover:underline">Previous: {prev.title}</Link> : <span />}
+            {next && <Link href={`/lab/learn/${next.slug}`} className="text-right text-link hover:underline">Next: {next.title}</Link>}
           </nav>
         </article>
       </div>

@@ -88,7 +88,7 @@ export function ResultsPage() {
       {picked.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b bg-surface px-4 py-1.5" role="region" aria-label="Selection">
           <span className="mr-2">{picked.length} selected</span>
-          <Button size="sm" variant="primary" disabled={picked.length < 2 || picked.length > MAX_COMPARE} onClick={() => router.push(`/results?compare=${picked.join(",")}`)}>
+          <Button size="sm" variant="primary" disabled={picked.length < 2 || picked.length > MAX_COMPARE} onClick={() => router.push(`/lab/results?compare=${picked.join(",")}`)}>
             Compare
           </Button>
           <Button size="sm" onClick={() => act.askDelete((runs.data ?? []).filter((r) => picked.includes(r.id)))}>
@@ -108,7 +108,7 @@ export function ResultsPage() {
         ) : !runs.data ? (
           <div className="grid gap-2 p-4">{[...Array(8)].map((_, i) => <div key={i} className="skeleton h-7" />)}</div>
         ) : !runs.data.length ? (
-          <Empty title="No results yet" action={<Button variant="primary" onClick={() => router.push("/scenarios")}>Build a scenario</Button>}>
+          <Empty title="No results yet" action={<Button variant="primary" onClick={() => router.push("/lab/scenarios")}>Build a scenario</Button>}>
             Every run is stored with its full history as soon as it starts. Launch an example from Mission Control or build your own scenario.
           </Empty>
         ) : !list.length ? (
@@ -146,7 +146,7 @@ export function ResultsPage() {
                       <input type="checkbox" className="align-middle accent-[var(--color-primary)]" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} />
                     </td>
                     <td className="h-9 px-2 md:min-w-44">
-                      <Link href={`/results/${r.id}`} className="font-medium hover:underline">
+                      <Link href={`/lab/results/${r.id}`} className="font-medium hover:underline">
                         {r.name}
                       </Link>
                       {r.scenario_name !== r.name && <span className="ml-2 text-ink-3">{r.scenario_name}</span>}
@@ -172,9 +172,9 @@ export function ResultsPage() {
                           </button>
                         }
                         items={[
-                          { label: "Open result", onSelect: () => router.push(`/results/${r.id}`) },
+                          { label: "Open result", onSelect: () => router.push(`/lab/results/${r.id}`) },
                           { label: "Open in Mission Control", onSelect: () => act.openInMission(r) },
-                          { label: "Write a report", onSelect: () => router.push(`/reports?run=${r.id}`) },
+                          { label: "Write a report", onSelect: () => router.push(`/lab/reports?run=${r.id}`) },
                           { label: "Export CSV", onSelect: () => void exportCsv(r) },
                           { label: "Export configuration", onSelect: () => void exportJson(r) },
                           { label: "Rename", onSelect: () => act.askRename(r) },

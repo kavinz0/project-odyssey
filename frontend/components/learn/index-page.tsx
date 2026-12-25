@@ -16,7 +16,7 @@ export function LearnPage() {
               <ul>
                 {LESSONS.filter((l) => l.group === g).map((l) => (
                   <li key={l.slug} className="border-b">
-                    <Link href={`/learn/${l.slug}`} className="group block py-3">
+                    <Link href={`/lab/learn/${l.slug}`} className="group block py-3">
                       <span className="font-medium group-hover:underline">{l.title}</span>
                       <span className="block text-ink-2">{l.summary}</span>
                     </Link>

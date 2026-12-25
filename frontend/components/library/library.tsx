@@ -40,7 +40,7 @@ function Details({ r }: { r: Reference }) {
           <h3 className="mb-1 text-ink-3">In this simulator</h3>
           <ul className="grid gap-1">
             <li>
-              <Link className="text-link hover:underline" href={`/learn/${topic.lesson}`}>
+              <Link className="text-link hover:underline" href={`/lab/learn/${topic.lesson}`}>
                 Lesson: {topic.lessonTitle}
               </Link>
             </li>
@@ -87,7 +87,7 @@ export function LibraryPage() {
     .filter((r) => cat === "all" || r.category === cat)
     .sort((a, b) => (sort === "author" ? last(a).localeCompare(last(b)) : sort === "year" ? a.year - b.year : b.year - a.year));
   const open = all.find((r) => r.key === ref) ?? null;
-  const go = (key: string | null) => router.replace(key ? `/library?ref=${key}` : "/library", { scroll: false });
+  const go = (key: string | null) => router.replace(key ? `/lab/library?ref=${key}` : "/lab/library", { scroll: false });
   const counts = (c: string) => (c === "all" ? match.length : match.filter((r) => r.category === c).length);
   const Cats = ["all", ...cats];
 

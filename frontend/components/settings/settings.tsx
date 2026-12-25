@@ -58,6 +58,12 @@ export function SettingsPage() {
         <h1 className="text-xl">Settings</h1>
         <p className="mt-1 text-ink-2">Stored in this browser. None of them changes the simulation: the same scenario and seed give the same result on every setting.</p>
 
+        <Group title="Interface" note="Both modes show the same simulation and the same values.">
+          <Line label="Mode" hint={s.mode === "guided" ? "Goals, plain words and the values that matter most. Everything else is one click away." : "All telemetry, settings, plots and events at once."}>
+            <Segmented label="Mode" value={s.mode} onChange={(mode) => s.set({ mode })} options={[{ value: "guided", label: "Guided" }, { value: "engineering", label: "Engineering" }]} />
+          </Line>
+        </Group>
+
         <Group title="3D view" note="Only the picture, never the physics.">
           <div role="radiogroup" aria-label="Quality" className="grid gap-px border bg-line">
             {QUALITY.map((q) => (
@@ -115,7 +121,7 @@ export function SettingsPage() {
             <Row label="Saved scenarios" value={overview.data?.stats.scenarios ?? "–"} />
           </Rows>
           <p className="text-ink-3">
-            Runs are deleted one by one or in groups on the page <Link href="/results" className="text-link hover:underline">Mission Results</Link>.
+            Runs are deleted one by one or in groups on the page <Link href="/lab/results" className="text-link hover:underline">Mission Results</Link>.
           </p>
         </Group>
 
@@ -136,7 +142,7 @@ export function SettingsPage() {
           open={reset}
           onClose={() => setReset(false)}
           onConfirm={() => {
-            s.set({ quality: "high", adaptive: true, distanceUnit: "auto", angleUnit: "deg", timeFormat: "met", exportFormat: "pdf", frame: "lvlh" });
+            s.set({ mode: "guided", quality: "high", adaptive: true, distanceUnit: "auto", angleUnit: "deg", timeFormat: "met", exportFormat: "pdf", frame: "lvlh" });
             toast.success("Default settings restored");
           }}
           title="Restore the default settings?"

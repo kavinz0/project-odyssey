@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, finishedRun, seconds, test } from "./helpers";
 
 test("a mission starts from an example, plays, pauses, changes speed and can be stopped", async ({ page }) => {
-  await page.goto("/mission");
+  await page.goto("/flight");
   await expect(page.getByRole("heading", { name: "Start a mission" })).toBeVisible();
   await page.getByRole("button", { name: /Full rendezvous/ }).click();
   const timeline = page.getByRole("region", { name: "Timeline" });
@@ -32,7 +32,7 @@ test("a mission starts from an example, plays, pauses, changes speed and can be 
 
 test("telemetry, clock and timeline show the same recorded state", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   const strip = page.getByRole("slider", { name: "Mission time" });
   await expect(strip).toHaveAttribute("aria-valuemax", /[1-9]\d+/);
   const box = (await strip.boundingBox())!;
@@ -55,7 +55,7 @@ test("telemetry, clock and timeline show the same recorded state", async ({ page
 });
 
 test("operator commands change the running mission", async ({ page }) => {
-  await page.goto("/mission");
+  await page.goto("/flight");
   await page.getByRole("button", { name: /Full rendezvous/ }).click();
   await expect(page.getByRole("region", { name: "Timeline" }).getByTitle("Simulated mission time")).not.toHaveText("0:00:00.0");
   await page.getByRole("button", { name: /Sensor outage/ }).click();
@@ -68,7 +68,7 @@ test("operator commands change the running mission", async ({ page }) => {
 
 test("the 3D view draws, turns and changes camera", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   const view = page.getByRole("application", { name: /3D view/ });
   await expect(view.locator("canvas").first()).toBeVisible();
   // An empty view compresses to almost nothing.
@@ -100,7 +100,7 @@ test("without a graphics card the 3D view starts at low quality", async ({ page 
   const textures: string[] = [];
   page.on("request", (r) => r.url().includes("/textures/") && textures.push(r.url().split("/").pop()!));
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   const view = page.getByRole("application", { name: /3D view/ });
   await expect.poll(async () => (await view.screenshot()).length).toBeGreaterThan(60_000);
   expect(textures).toContain("earth-day-2k.webp");
@@ -109,7 +109,7 @@ test("without a graphics card the 3D view starts at low quality", async ({ page 
 
 test("charts draw data, show a table and export it", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   const chart = page.getByRole("img", { name: /^Separation over time/ });
   await expect(chart.locator("canvas")).toBeVisible();
   const inked = () =>
@@ -135,9 +135,9 @@ test("charts draw data, show a table and export it", async ({ page }) => {
 
 test("the last mission is there again after a reload", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/mission?run=${run.id}`);
+  await page.goto(`/flight?run=${run.id}`);
   await expect(page.getByText("Fully computed")).toBeVisible();
-  await page.goto("/mission");
+  await page.goto("/flight");
   await expect(page.getByText("Fully computed")).toBeVisible();
   await expect(page.getByRole("banner").getByText(run.name).first()).toBeVisible();
 });

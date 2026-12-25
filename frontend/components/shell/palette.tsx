@@ -94,7 +94,7 @@ function Body({ close }: { close: () => void }) {
                 key={p.id}
                 value={`start example ${p.config.name} ${p.config.description}`}
                 onSelect={act(() => {
-                  router.push("/mission");
+                  router.push("/flight");
                   void launch(p.config, p.config.name, `preset:${p.id}`);
                 })}
                 className={item}
@@ -108,7 +108,7 @@ function Body({ close }: { close: () => void }) {
         {!!runs?.length && (
           <Group heading="Stored runs">
             {runs.slice(0, 40).map((r) => (
-              <Command.Item key={r.id} value={`run ${r.name} ${r.scenario_name} ${runState(r).label} ${r.id}`} onSelect={go(`/results/${r.id}`)} className={item}>
+              <Command.Item key={r.id} value={`run ${r.name} ${r.scenario_name} ${runState(r).label} ${r.id}`} onSelect={go(`/lab/results/${r.id}`)} className={item}>
                 <span className="truncate">{r.name}</span>
                 <span className="ml-auto shrink-0 text-ink-3">
                   {runState(r).label}, {when(r.created)}
@@ -120,7 +120,7 @@ function Body({ close }: { close: () => void }) {
         {!!scenarios?.length && (
           <Group heading="Saved scenarios">
             {scenarios.map((s) => (
-              <Command.Item key={s.id} value={`scenario ${s.name} ${s.id}`} onSelect={go(`/scenarios?open=${s.id}`)} className={item}>
+              <Command.Item key={s.id} value={`scenario ${s.name} ${s.id}`} onSelect={go(`/lab/scenarios?open=${s.id}`)} className={item}>
                 <FlaskConical size={15} strokeWidth={1.6} className="shrink-0 text-ink-3" aria-hidden />
                 <span className="truncate">{s.name}</span>
               </Command.Item>
@@ -129,7 +129,7 @@ function Body({ close }: { close: () => void }) {
         )}
         <Group heading="Documentation">
           {LESSONS.map((l) => (
-            <Command.Item key={l.slug} value={`documentation ${l.title} ${l.summary}`} onSelect={go(`/learn/${l.slug}`)} className={item}>
+            <Command.Item key={l.slug} value={`documentation ${l.title} ${l.summary}`} onSelect={go(`/lab/learn/${l.slug}`)} className={item}>
               <span className="shrink-0">{l.title}</span>
               <span className="truncate text-ink-3">{l.summary}</span>
             </Command.Item>
@@ -138,7 +138,7 @@ function Body({ close }: { close: () => void }) {
         {!!refs?.length && (
           <Group heading="References">
             {refs.map((r) => (
-              <Command.Item key={r.key} value={`reference ${r.title} ${[r.authors].flat().join(" ")} ${r.year}`} onSelect={go(`/library?ref=${r.key}`)} className={item}>
+              <Command.Item key={r.key} value={`reference ${r.title} ${[r.authors].flat().join(" ")} ${r.year}`} onSelect={go(`/lab/library?ref=${r.key}`)} className={item}>
                 <FileText size={15} strokeWidth={1.6} className="shrink-0 text-ink-3" aria-hidden />
                 <span className="truncate">{r.title}</span>
                 <span className="num ml-auto shrink-0 text-ink-3">{r.year}</span>

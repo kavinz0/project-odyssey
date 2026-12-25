@@ -114,7 +114,7 @@ export function ConfigPane({ onLaunch }: { onLaunch?: () => void }) {
   return (
     <div className="pane flex h-full flex-col">
       <PaneHeader title="Configuration">
-        <Link href="/scenarios" title="Open the scenario builder" aria-label="Open the scenario builder" className="rounded-sm p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink">
+        <Link href="/lab/scenarios" title="Open the scenario builder" aria-label="Open the scenario builder" className="rounded-sm p-1.5 text-ink-2 hover:bg-surface-2 hover:text-ink">
           <SlidersHorizontal size={14} aria-hidden />
         </Link>
       </PaneHeader>

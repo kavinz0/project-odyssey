@@ -1,17 +1,17 @@
 "use client";
-import { Bell, Menu as MenuIcon, Pause, Play, RotateCcw, Search, Settings as Cog, SkipForward } from "lucide-react";
+import { Bell, Pause, Play, Search, Settings as Cog } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { useState } from "react";
-import { PHASE_LABEL } from "@/lib/columns";
-import { met, runState, when } from "@/lib/format";
+import { runState, when } from "@/lib/format";
 import { mission, useMission } from "@/lib/mission";
-import { usePlayback, useTick } from "@/lib/playback";
+import { usePlayback } from "@/lib/playback";
 import { useApp } from "@/lib/app-store";
-import { useSettings } from "@/lib/settings";
+import { useEngineering, useSettings, type Mode } from "@/lib/settings";
 import type { Severity } from "@/lib/types";
-import { Button, IconButton, Menu, Status, type Tone } from "../ui/basic";
+import { SpeedSelect } from "../mission/transport";
+import { Button, IconButton, Menu, Segmented, Status, type Tone } from "../ui/basic";
 
 export const SEVERITY: Record<Severity, { tone: Tone; label: string }> = {
   info: { tone: "neutral", label: "Info" },
@@ -34,18 +34,18 @@ export function Mark({ size = 18 }: { size?: number }) {
 
 function MissionState() {
   const run = useMission((s) => s.run);
-  useTick(mission);
-  if (!run) return <span className="hidden text-ink-3 sm:inline">No mission loaded</span>;
+  const halted = useMission((s) => !!s.status?.halted);
+  const end = usePlayback(mission, (p) => p.atEnd);
+  const playing = usePlayback(mission, (p) => p.playing);
+  if (!run) return <span className="hidden truncate text-ink-3 sm:inline">No mission loaded</span>;
   const state = runState(run);
-  const phase = mission.phase;
-  const live = !mission.atEnd;
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Link href="/mission" className="truncate text-ink hover:underline" title={run.name}>
+      <Link href="/flight" className="truncate font-medium text-ink hover:underline" title={run.name}>
         {run.name}
       </Link>
-      <Status tone={live ? (phase === 7 ? "limit" : phase === 8 ? "fail" : phase === 6 ? "ok" : "chaser") : state.tone} className="hidden text-ink-2 sm:inline-flex">
-        {live ? PHASE_LABEL[phase] : state.label}
+      <Status tone={end ? state.tone : halted ? "limit" : playing ? "ok" : "neutral"} className="hidden text-ink-2 sm:inline-flex">
+        {end ? state.label : halted ? "Held at a limit" : playing ? "Simulation running" : "Paused"}
       </Status>
     </div>
   );
@@ -54,17 +54,13 @@ function MissionState() {
 function MiniTransport() {
   const run = useMission((s) => s.run);
   const playing = usePlayback(mission, (p) => p.playing);
-  const { toggle, reset, stepBy } = useMission.getState();
-  useTick(mission);
+  const speed = usePlayback(mission, (p) => p.speed);
+  const { toggle } = useMission.getState();
   if (!run) return null;
   return (
-    <div className="hidden items-center gap-0.5 md:flex" role="group" aria-label="Simulation controls">
-      <IconButton icon={RotateCcw} label="Back to start" onClick={reset} />
+    <div className="hidden items-center gap-1 md:flex" role="group" aria-label="Simulation controls">
       <IconButton icon={playing ? Pause : Play} label={playing ? "Pause (Space)" : "Play (Space)"} onClick={toggle} />
-      <IconButton icon={SkipForward} label="Step forward (.)" onClick={() => void stepBy(1)} />
-      <span className="num ml-1.5 w-15 text-ink" title="Simulated mission time">
-        {met(mission.t)}
-      </span>
+      <SpeedSelect value={speed} onChange={(s) => mission.setSpeed(s)} />
     </div>
   );
 }
@@ -73,9 +69,10 @@ function SaveState() {
   const run = useMission((s) => s.run);
   const error = useMission((s) => s.error);
   const online = useApp((s) => s.online);
+  const engineering = useEngineering();
   if (online === false) return <Status tone="fail">Engine offline</Status>;
   if (error) return <Status tone="fail">Not saved</Status>;
-  if (!run) return null;
+  if (!run || !engineering) return null;
   return (
     <span className="text-ink-3" title="Every computed step of this run is stored by the engine">
       Saved
@@ -95,8 +92,8 @@ function Notices() {
       }}
     >
       <Popover.Trigger asChild>
-        <button type="button" aria-label={`Notifications, ${unread} new`} className="relative inline-flex size-7 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
-          <Bell size={15} strokeWidth={1.75} aria-hidden />
+        <button type="button" aria-label={`Notifications, ${unread} new`} className="relative inline-flex size-8 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
+          <Bell size={16} strokeWidth={1.75} aria-hidden />
           {unread > 0 && <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-limit" />}
         </button>
       </Popover.Trigger>
@@ -142,45 +139,53 @@ function Notices() {
   );
 }
 
+function ModeSwitch({ className }: { className?: string }) {
+  const mode = useSettings((s) => s.mode);
+  const set = useSettings((s) => s.set);
+  return (
+    <Segmented<Mode>
+      label="Interface mode"
+      className={className}
+      value={mode}
+      onChange={(m) => set({ mode: m })}
+      options={[
+        { value: "guided", label: "Guided", hint: "Goals, plain words and the values that matter most" },
+        { value: "engineering", label: "Engineering", hint: "All telemetry, settings and events of the same simulation" },
+      ]}
+    />
+  );
+}
+
 export function CommandBar() {
   const router = useRouter();
-  const { setSearch, setNav } = useApp.getState();
-  const { quality, set } = useSettings();
+  const { setSearch } = useApp.getState();
+  const { quality, mode, set } = useSettings();
   return (
-    <header className="pane flex h-10 shrink-0 items-center gap-3 border-b pr-1.5 pl-3">
-      <IconButton icon={MenuIcon} label="Open navigation" className="-ml-1.5 md:hidden" onClick={() => setNav(true)} />
-      <Link href="/" className="flex shrink-0 items-center gap-2 font-medium" aria-label="Project Odyssey, overview">
-        <Mark />
+    <header className="pane flex h-12 shrink-0 items-center gap-3 border-b pr-2 pl-3.5 md:pl-7">
+      <Link href="/" className="flex shrink-0 items-center gap-2.5 font-medium" aria-label="Project Odyssey, missions">
+        <Mark size={24} />
         <span className="hidden lg:inline">Project Odyssey</span>
       </Link>
-      <span aria-hidden className="h-4 w-px bg-line-strong" />
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-line-strong" />
       <MissionState />
-      <span aria-hidden className="hidden h-4 w-px bg-line-strong md:block" />
       <MiniTransport />
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          onClick={() => setSearch(true)}
-          aria-label="Search pages, runs and references"
-          className="mr-1 flex h-7 items-center gap-2 rounded-sm border border-line-strong bg-bg-3 px-2 text-ink-3 hover:text-ink lg:w-52"
-        >
-          <Search size={13} aria-hidden />
-          <span className="hidden flex-1 text-left lg:inline">Search</span>
-          <kbd className="num hidden text-sm lg:inline">⌘K</kbd>
-        </button>
-        <span className="mx-1.5 hidden sm:inline">
+        <span className="mr-2 hidden sm:inline">
           <SaveState />
         </span>
+        <IconButton icon={Search} label="Search pages, runs and references (⌘K)" onClick={() => setSearch(true)} />
         <Notices />
         <Menu
           align="end"
           label="Settings"
           trigger={
-            <button type="button" aria-label="Settings menu" className="inline-flex size-7 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
-              <Cog size={15} strokeWidth={1.75} aria-hidden />
+            <button type="button" aria-label="Settings menu" className="inline-flex size-8 items-center justify-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
+              <Cog size={16} strokeWidth={1.75} aria-hidden />
             </button>
           }
           items={[
+            { label: "Engineering mode", checked: mode === "engineering", onSelect: () => set({ mode: mode === "engineering" ? "guided" : "engineering" }) },
+            { label: "sep0", separator: true },
             ...(["high", "balanced", "low"] as const).map((q) => ({
               label: `${q[0].toUpperCase()}${q.slice(1)} graphics`,
               checked: quality === q,
@@ -190,6 +195,7 @@ export function CommandBar() {
             { label: "All settings", icon: Cog, onSelect: () => router.push("/settings") },
           ]}
         />
+        <ModeSwitch className="ml-1.5 hidden sm:inline-flex" />
       </div>
     </header>
   );

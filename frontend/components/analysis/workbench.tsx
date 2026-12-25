@@ -146,7 +146,7 @@ export function RunGate({ need, children }: { need?: "guided"; children: ReactNo
             <Button variant="primary" icon={Play} disabled={!full} onClick={() => full && void launch(full.config, full.config.name, "preset:full-mission").then(() => refresh("runs", "overview"))}>
               Run the example mission
             </Button>
-            <Link href="/scenarios" className="inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 hover:bg-surface-2">
+            <Link href="/lab/scenarios" className="inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 hover:bg-surface-2">
               Build a scenario
             </Link>
           </>

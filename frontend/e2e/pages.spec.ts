@@ -17,7 +17,7 @@ test("every page opens from the navigation", async ({ page }) => {
 });
 
 test("without runs, pages say what to do and invent nothing", async ({ page }) => {
-  await page.goto("/results");
+  await page.goto("/lab/results");
   await expect(page.locator("main")).toContainText("No results yet");
   await page.goto("/");
   await expect(page.locator("main")).toContainText(/example/i);
@@ -33,7 +33,7 @@ test("search finds pages and lessons", async ({ page }) => {
 });
 
 test("a scenario is checked, saved, launched and deleted", async ({ page }) => {
-  await page.goto("/scenarios");
+  await page.goto("/lab/scenarios");
   const step = (n: RegExp) => page.getByRole("navigation", { name: "Scenario steps" }).getByRole("button", { name: n }).click();
   await step(/Target orbit/);
   const ecc = page.getByLabel("Eccentricity");
@@ -58,7 +58,7 @@ test("a scenario is checked, saved, launched and deleted", async ({ page }) => {
 test("results are renamed, compared, exported and deleted", async ({ page }) => {
   await finishedRun(page, "simple-rendezvous", "First");
   await finishedRun(page, "guidance-comparison", "Second");
-  await page.goto("/results");
+  await page.goto("/lab/results");
   await page.getByRole("button", { name: "Actions for First" }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Renamed");
@@ -78,7 +78,7 @@ test("results are renamed, compared, exported and deleted", async ({ page }) => 
   await page.getByRole("checkbox", { name: "Select Second" }).check();
   await page.getByRole("button", { name: /Compare/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Compare 2 runs");
-  await page.goto("/results");
+  await page.goto("/lab/results");
   await page.getByRole("button", { name: "Actions for Second" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /Delete/ }).click();
@@ -90,7 +90,7 @@ test("results are renamed, compared, exported and deleted", async ({ page }) => 
 
 test("a report takes a 3D picture and is exported as PDF", async ({ page }) => {
   const run = await finishedRun(page);
-  await page.goto(`/reports?run=${run.id}`);
+  await page.goto(`/lab/reports?run=${run.id}`);
   const paper = page.getByRole("article", { name: "Report preview" });
   await expect(paper).toContainText(run.name);
   await page.getByRole("button", { name: "Add a 3D view" }).click();
@@ -115,7 +115,7 @@ test("settings survive a reload", async ({ page }) => {
 });
 
 test("a lesson reacts to its controls", async ({ page }) => {
-  await page.goto("/learn/docking");
+  await page.goto("/lab/learn/docking");
   const demo = page.getByRole("region", { name: /would this contact count/ });
   await expect(demo.getByText("Docked", { exact: true })).toBeVisible();
   await demo.getByLabel("Lateral offset").fill("0.3");

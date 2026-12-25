@@ -19,9 +19,7 @@ interface AppState {
   notices: Notice[];
   unread: number;
   search: boolean;
-  nav: boolean;
   setSearch: (v: boolean) => void;
-  setNav: (v: boolean) => void;
   notify: (n: Omit<Notice, "id" | "at">) => void;
   readAll: () => void;
   clearNotices: () => void;
@@ -35,9 +33,7 @@ export const useApp = create<AppState>((set) => ({
   notices: [],
   unread: 0,
   search: false,
-  nav: false,
   setSearch: (search) => set({ search }),
-  setNav: (nav) => set({ nav }),
   notify: (n) =>
     set((s) => ({ notices: [{ ...n, id: ++id, at: Date.now() }, ...s.notices].slice(0, 50), unread: s.unread + 1 })),
   readAll: () => set({ unread: 0 }),

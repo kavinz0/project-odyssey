@@ -1,0 +1,1427 @@
+[
+    {
+        "id": "full-mission",
+        "config": {
+            "name": "Full rendezvous and docking",
+            "description": "The complete workflow. The chaser starts 2.5 km behind and 300 m below the target, transfers to a hold point on the V-bar, flies the approach corridor and docks at the aft port.",
+            "objective": "dock",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    -300.0,
+                    -2500.0,
+                    40.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 9000.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "relative-ellipse",
+        "config": {
+            "name": "Circular-orbit relative motion",
+            "description": "No guidance. With the drift-cancelling velocity the chaser flies the closed 2:1 ellipse predicted by the Clohessy-Wiltshire equations, plus an out-of-plane oscillation. The prediction is recorded next to the numerical result.",
+            "objective": "free_drift",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    300.0,
+                    -800.0,
+                    150.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    -0.675827,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 5.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 11156.0,
+                "control_step_s": 5.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "separation",
+        "config": {
+            "name": "Two-spacecraft separation",
+            "description": "No guidance. The chaser flies a slightly lower orbit with J2 and drag switched on, so it gains on the target. Shows how far the linear prediction departs from the numerical result over three orbits.",
+            "objective": "free_drift",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    -1200.0,
+                    -9000.0,
+                    200.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    2.02748,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 5.0,
+                "relative_tolerance": 1e-10,
+                "j2": true,
+                "drag": true
+            },
+            "timing": {
+                "duration_s": 16735.0,
+                "control_step_s": 10.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "navigation-noise",
+        "config": {
+            "name": "Navigation noise experiment",
+            "description": "Station keeping 400 m behind the target with a range and bearing sensor, dropouts and occasional outliers. Velocity is never measured: the extended Kalman filter infers it from the motion.",
+            "objective": "station_keeping",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    0.0,
+                    -400.0,
+                    0.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 2400.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "range_bearing",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.5,
+                "sigma_angle_deg": 0.15,
+                "range_fraction": 0.001,
+                "interval_s": 2.0,
+                "dropout_probability": 0.08,
+                "outlier_probability": 0.02,
+                "outlier_scale": 20.0,
+                "process_noise": 2e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 2.0,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.002
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "guidance-comparison",
+        "config": {
+            "name": "Guidance comparison case",
+            "description": "A short straight approach used to compare guidance laws. The chaser starts 40 m outside the hold point with a lateral offset and a residual drift, so every law must first remove the same error.",
+            "objective": "dock",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    12.0,
+                    -250.0,
+                    -8.0
+                ],
+                "velocity_mps": [
+                    0.03,
+                    -0.02,
+                    0.02
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 2400.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 3.0,
+                "initial_sigma_velocity_mps": 0.03,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "straight_line",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "simple-rendezvous",
+        "config": {
+            "name": "Simplified rendezvous",
+            "description": "Transfer only. From 6 km behind and 800 m below to a hold point 500 m behind the target, using timed pulses from Clohessy-Wiltshire targeting. Ends at the hold point.",
+            "objective": "rendezvous",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    -800.0,
+                    -6000.0,
+                    120.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    1.351653,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 9000.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 0.00015,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "cw_targeting",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 500.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 250.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "constraint-demo",
+        "config": {
+            "name": "Docking constraint demonstration",
+            "description": "A run that is meant to fail. The target rotates slowly, attitude knowledge is poor and the guidance law has no model of orbital motion. The chaser reaches the port, but contact validation rejects it and the event log names the condition.",
+            "objective": "dock",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    0.0,
+                    -215.0,
+                    0.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.02
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 2400.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 3.0,
+                "initial_sigma_velocity_mps": 0.03,
+                "attitude_sigma_deg": 0.8
+            },
+            "guidance": {
+                "algorithm": "proportional",
+                "rendezvous_mode": "straight_line",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 1.5,
+                "corridor_radius_m": 0.25,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "r-bar",
+        "config": {
+            "name": "R-bar approach from below",
+            "description": "Approach along the local vertical to a nadir port. Points on this axis are not in equilibrium, so guidance must thrust the whole way. Compare the delta-v with an approach along the V-bar.",
+            "objective": "dock",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 420000.0,
+                "eccentricity": 0.0005,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    -230.0,
+                    0.0,
+                    0.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "r_bar_below",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 1.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 3000.0,
+                "control_step_s": 1.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 3.0,
+                "initial_sigma_velocity_mps": 0.03,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "straight_line",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 60000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": []
+    },
+    {
+        "id": "model-limits",
+        "config": {
+            "name": "Linear model outside its range",
+            "description": "No guidance. An eccentric orbit and a 90 km separation break the assumptions of the linear model. The validity monitor flags it, and the recorded prediction shows the size of the error.",
+            "objective": "free_drift",
+            "epoch": "2026-03-20T14:00:00Z",
+            "seed": 1,
+            "model_version": "1.0.0",
+            "orbit": {
+                "altitude_m": 900000.0,
+                "eccentricity": 0.05,
+                "inclination_deg": 51.6,
+                "raan_deg": 40.0,
+                "arg_periapsis_deg": 0.0,
+                "true_anomaly_deg": 0.0
+            },
+            "relative": {
+                "position_m": [
+                    0.0,
+                    -90000.0,
+                    2000.0
+                ],
+                "velocity_mps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "target": {
+                "mass_kg": 42000.0,
+                "port_offset_m": 6.7,
+                "approach_axis": "v_bar_behind",
+                "attitude_offset_deg": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "residual_rate_dps": [
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "ballistic_m2_per_kg": 0.006
+            },
+            "chaser": {
+                "mass_kg": 6500.0,
+                "inertia_kgm2": [
+                    9000.0,
+                    13500.0,
+                    13500.0
+                ],
+                "port_offset_m": 3.55,
+                "max_thrust_n": 420.0,
+                "isp_s": 300.0,
+                "max_torque_nm": 140.0,
+                "max_slew_rate_dps": 1.0,
+                "initial_attitude_error_deg": [
+                    4.0,
+                    18.0,
+                    -26.0
+                ],
+                "thrust_magnitude_error": 0.01,
+                "thrust_direction_error_deg": 0.4,
+                "ballistic_m2_per_kg": 0.008
+            },
+            "dynamics": {
+                "integrator": "rk4",
+                "max_step_s": 5.0,
+                "relative_tolerance": 1e-10,
+                "j2": false,
+                "drag": false
+            },
+            "timing": {
+                "duration_s": 6200.0,
+                "control_step_s": 5.0,
+                "record_every": 1
+            },
+            "navigation": {
+                "sensor": "relative_state",
+                "estimator": "kalman",
+                "sigma_position_m": 0.03,
+                "sigma_velocity_mps": 0.004,
+                "sigma_range_m": 0.03,
+                "sigma_angle_deg": 0.05,
+                "range_fraction": 0.001,
+                "interval_s": 1.0,
+                "dropout_probability": 0.02,
+                "outlier_probability": 0.0,
+                "outlier_scale": 20.0,
+                "process_noise": 3e-05,
+                "gate_probability": 0.9999,
+                "initial_sigma_position_m": 30.0,
+                "initial_sigma_velocity_mps": 0.1,
+                "attitude_sigma_deg": 0.15
+            },
+            "guidance": {
+                "algorithm": "lqr",
+                "rendezvous_mode": "cw_transfer",
+                "transfer_time_min_s": 1500.0,
+                "transfer_time_max_s": 4200.0,
+                "hold_distance_m": 200.0,
+                "alignment_distance_m": 20.0,
+                "keep_out_radius_m": 100.0,
+                "max_approach_speed_mps": 0.6,
+                "reference_deceleration": 0.0025,
+                "contact_speed_mps": 0.06,
+                "proportional": {
+                    "position_gain": 0.03,
+                    "velocity_gain": 0.12
+                },
+                "pid": {
+                    "natural_frequency": 0.05,
+                    "damping": 1.0,
+                    "integral_time_s": 120.0
+                },
+                "lqr": {
+                    "position_scale_m": 0.5,
+                    "velocity_scale_mps": 0.05,
+                    "acceleration_scale": 0.004
+                },
+                "cw_targeting": {
+                    "midcourse_interval_s": 300.0,
+                    "pulse_interval_s": 20.0,
+                    "deadband_mps": 0.002
+                },
+                "mpc": {
+                    "horizon_steps": 15,
+                    "step_s": 6.0,
+                    "position_weight": 1.0,
+                    "velocity_weight": 60.0,
+                    "acceleration_weight": 4000.0
+                }
+            },
+            "constraints": {
+                "corridor_half_angle_deg": 8.0,
+                "corridor_radius_m": 0.5,
+                "speed_limit_base_mps": 0.1,
+                "speed_limit_slope": 0.01,
+                "max_orientation_error_deg": 10.0,
+                "max_range_m": 1000000.0,
+                "max_navigation_3sigma_m": 25.0,
+                "policy": "record"
+            },
+            "docking": {
+                "lateral_tolerance_m": 0.12,
+                "min_closing_speed_mps": 0.02,
+                "max_closing_speed_mps": 0.12,
+                "max_lateral_speed_mps": 0.04,
+                "orientation_tolerance_deg": 3.0,
+                "roll_tolerance_deg": 3.0,
+                "max_angular_rate_dps": 0.2,
+                "max_navigation_3sigma_m": 0.4,
+                "alignment_dwell_s": 30.0
+            }
+        },
+        "advisories": [
+            "Clohessy-Wiltshire model outside its range: separation is 1.24 % of the orbital radius (limit 1 %).",
+            "Clohessy-Wiltshire model outside its range: eccentricity 0.0500 exceeds 0.01."
+        ]
+    }
+]

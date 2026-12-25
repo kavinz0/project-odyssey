@@ -128,7 +128,7 @@ export function ReportsPage() {
         <header className="border-b bg-bg-2 px-4 py-2">
           <h1 className="text-md">Technical Reports</h1>
         </header>
-        <Empty title="No run to report on yet" action={<Button variant="primary" onClick={() => router.push("/mission")}>Go to Mission Control</Button>}>
+        <Empty title="No run to report on yet" action={<Button variant="primary" onClick={() => router.push("/flight")}>Go to Mission Control</Button>}>
           A report is written from a stored run: its configuration, its recorded history and its results.
         </Empty>
       </div>
@@ -232,7 +232,7 @@ export function ReportsPage() {
               className="w-72! max-w-full"
               value={run.id}
               options={list.slice(0, 60).map((r) => ({ value: r.id, label: r.name, hint: `${runState(r).label}, ${when(r.created)}` }))}
-              onChange={(id) => router.replace(`/reports?run=${id}`, { scroll: false })}
+              onChange={(id) => router.replace(`/lab/reports?run=${id}`, { scroll: false })}
             />
           )
         }

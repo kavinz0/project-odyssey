@@ -4,11 +4,14 @@ import { persist } from "zustand/middleware";
 
 export type Quality = "low" | "balanced" | "high";
 
+/** What the interface shows. Both modes read the same run; neither changes the simulation. */
+export type Mode = "guided" | "engineering";
+
 export interface Settings {
+  mode: Mode;
   quality: Quality;
   /** Reduce quality by itself when the frame rate stays low. */
   adaptive: boolean;
-  railOpen: boolean;
   distanceUnit: "auto" | "m" | "km";
   angleUnit: "deg" | "rad";
   timeFormat: "met" | "utc";
@@ -20,9 +23,9 @@ export interface Settings {
 export const useSettings = create<Settings>()(
   persist(
     (set) => ({
+      mode: "guided",
       quality: "high",
       adaptive: true,
-      railOpen: false,
       distanceUnit: "auto",
       angleUnit: "deg",
       timeFormat: "met",
@@ -33,3 +36,6 @@ export const useSettings = create<Settings>()(
     { name: "odyssey.settings", version: 1 },
   ),
 );
+
+/** True in Engineering mode. */
+export const useEngineering = () => useSettings((s) => s.mode === "engineering");

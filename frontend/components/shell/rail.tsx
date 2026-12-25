@@ -1,75 +1,84 @@
 "use client";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSettings } from "@/lib/settings";
-import { cx, Tip } from "../ui/basic";
-import { isActive, NAV } from "./nav";
+import { useEffect, useRef, type ReactNode } from "react";
+import { cx } from "../ui/basic";
+import { ANALYSIS, isActive, isTab, LAB, PLACES, SETTINGS, type NavItem, type Place } from "./nav";
 
-export function NavList({ open, onNavigate }: { open: boolean; onNavigate?: () => void }) {
-  const path = usePathname();
+function PlaceLink({ p, path }: { p: Place; path: string }) {
+  const active = isActive(path, p);
   return (
-    <ul className="flex flex-col py-1.5">
-      {NAV.map((group, g) => (
-        <li key={g} className={g ? "mt-1.5 border-t pt-1.5" : ""}>
-          <ul>
-            {group.map((n) => {
-              const active = isActive(path, n.href);
-              const link = (
-                <Link
-                  href={n.href}
-                  aria-label={n.label}
-                  aria-current={active ? "page" : undefined}
-                  onClick={onNavigate}
-                  className={cx(
-                    "relative flex h-8.5 items-center gap-3 pl-3.5 transition-colors duration-100",
-                    active ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface hover:text-ink",
-                  )}
-                >
-                  {active && <span aria-hidden className="absolute inset-y-1.5 left-0 w-0.5 bg-chaser" />}
-                  <n.icon size={17} strokeWidth={1.6} className="shrink-0" aria-hidden />
-                  {open && <span className="truncate pr-3">{n.label}</span>}
-                </Link>
-              );
-              return (
-                <li key={n.href}>
-                  {open ? (
-                    link
-                  ) : (
-                    <Tip label={n.label} side="right">
-                      {link}
-                    </Tip>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </li>
-      ))}
-    </ul>
+    <Link
+      href={p.href}
+      aria-current={active ? "page" : undefined}
+      title={p.hint}
+      className={cx(
+        "relative flex flex-1 flex-col items-center justify-center gap-1 px-1 text-center text-xs transition-colors duration-100 md:h-15.5 md:flex-none",
+        active ? "text-ink md:bg-surface-2" : "text-ink-3 hover:text-ink md:hover:bg-surface",
+      )}
+    >
+      {active && <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 bg-chaser md:inset-x-auto md:inset-y-2 md:left-0 md:h-auto md:w-0.5" />}
+      <p.icon size={20} strokeWidth={1.6} className={cx("shrink-0", active && "text-chaser-ink")} aria-hidden />
+      {p.label}
+    </Link>
   );
 }
 
-export function Rail() {
-  const open = useSettings((s) => s.railOpen);
-  const set = useSettings((s) => s.set);
-  const Icon = open ? PanelLeftClose : PanelLeftOpen;
+/** The five places. A rail on the left, and a bar at the bottom of small screens. */
+export function MainNav() {
+  const path = usePathname();
   return (
-    <nav aria-label="Main" className={cx("pane hidden shrink-0 flex-col border-r md:flex", open ? "w-52" : "w-11.5")}>
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-        <NavList open={open} />
+    <nav aria-label="Main" className="pane flex h-14 shrink-0 border-t md:h-auto md:w-20 md:flex-col md:border-t-0 md:border-r">
+      {PLACES.map((p) => (
+        <PlaceLink key={p.href} p={p} path={path} />
+      ))}
+      <div className="hidden md:mt-auto md:block">
+        <PlaceLink p={SETTINGS} path={path} />
       </div>
-      <button
-        type="button"
-        onClick={() => set({ railOpen: !open })}
-        aria-expanded={open}
-        aria-label={open ? "Collapse navigation" : "Expand navigation"}
-        title={open ? "Collapse navigation" : "Expand navigation"}
-        className="flex h-9 shrink-0 items-center gap-3 border-t pl-3.5 text-ink-3 hover:text-ink"
-      >
-        <Icon size={17} strokeWidth={1.6} aria-hidden />
-        {open && "Collapse"}
-      </button>
     </nav>
+  );
+}
+
+/** Pages inside a place. */
+export function Tabs({ label, items, children }: { label: string; items: NavItem[]; children?: ReactNode }) {
+  const path = usePathname();
+  const list = useRef<HTMLUListElement>(null);
+  // On a narrow screen the row scrolls; keep the open page in view.
+  useEffect(() => {
+    const row = list.current;
+    const on = row?.querySelector<HTMLElement>("[aria-current]");
+    if (row && on) row.scrollTo({ left: on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2 });
+  }, [path]);
+  return (
+    <nav aria-label={label} className="pane flex h-11 shrink-0 items-stretch border-b">
+      <ul ref={list} className="relative flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+        {items.map((n) => {
+          const on = isTab(path, n, items);
+          return (
+            <li key={n.href} className="flex">
+              <Link
+                href={n.href}
+                aria-current={on ? "page" : undefined}
+                className={cx("relative flex items-center px-3.5 whitespace-nowrap transition-colors duration-100", on ? "font-medium text-ink" : "text-ink-3 hover:text-ink")}
+              >
+                {n.label}
+                {on && <span aria-hidden className="absolute inset-x-3.5 bottom-0 h-0.5 bg-chaser" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {children}
+    </nav>
+  );
+}
+
+/** Frame of a place with tabs. */
+export function Tabbed({ place, children }: { place: "analysis" | "lab"; children: ReactNode }) {
+  return (
+    <div className="flex h-full flex-col">
+      <Tabs label={place === "lab" ? "Research Lab" : "Analysis"} items={place === "lab" ? LAB : ANALYSIS} />
+      <div className="min-h-0 flex-1">{children}</div>
+    </div>
   );
 }

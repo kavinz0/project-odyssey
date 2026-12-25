@@ -1,5 +1,6 @@
 "use client";
 import { ChevronDown, ChevronRight, Check, X, type LucideIcon } from "lucide-react";
+import Link, { type LinkProps } from "next/link";
 import { Dialog as RDialog, DropdownMenu as RMenu, Select as RSelect, Switch as RSwitch, Tooltip as RTooltip } from "radix-ui";
 import { forwardRef, useId, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 
@@ -7,9 +8,21 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "default" | "ghost" | "danger";
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
   icon?: LucideIcon;
 };
+
+const button = (variant: NonNullable<ButtonProps["variant"]>, size: NonNullable<ButtonProps["size"]>, className?: string) =>
+  cx(
+    "inline-flex shrink-0 items-center justify-center rounded-sm whitespace-nowrap transition-colors duration-100 disabled:pointer-events-none disabled:opacity-45",
+    size === "sm" ? "h-7 gap-1.5 px-2.5 text-sm" : size === "lg" ? "h-11 gap-2 px-5 text-md" : "h-8 gap-1.5 px-3.5 text-base",
+    variant === "primary" && "bg-primary font-medium text-ink hover:bg-primary-2 active:bg-primary",
+    variant === "default" && "border border-line-strong bg-surface text-ink hover:bg-surface-3 active:bg-surface",
+    variant === "ghost" && "text-ink-2 hover:bg-surface-2 hover:text-ink",
+    variant === "danger" && "border border-fail/50 bg-fail/10 text-[#ff9a9f] hover:bg-fail/20",
+    className,
+  );
+const glyph = { sm: 14, md: 15, lg: 18 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = "default", size = "md", icon: Icon, className, children, type = "button", ...p },
@@ -19,22 +32,24 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
-      className={cx(
-        "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm whitespace-nowrap transition-colors duration-100 disabled:pointer-events-none disabled:opacity-45",
-        size === "sm" ? "h-6 px-2 text-sm" : "h-7.5 px-3 text-base",
-        variant === "primary" && "bg-primary font-medium text-ink hover:bg-primary-2 active:bg-primary",
-        variant === "default" && "border border-line-strong bg-surface text-ink hover:bg-surface-3 active:bg-surface",
-        variant === "ghost" && "text-ink-2 hover:bg-surface-2 hover:text-ink",
-        variant === "danger" && "border border-fail/50 bg-fail/10 text-[#ff9a9f] hover:bg-fail/20",
-        className,
-      )}
+      className={button(variant, size, className)}
       {...p}
     >
-      {Icon && <Icon size={size === "sm" ? 13 : 14} strokeWidth={1.75} aria-hidden />}
+      {Icon && <Icon size={glyph[size]} strokeWidth={1.75} aria-hidden />}
       {children}
     </button>
   );
 });
+
+/** A link that looks like a button, for actions that open another page. */
+export function LinkButton({ variant = "default", size = "md", icon: Icon, className, children, ...p }: LinkProps & Pick<ButtonProps, "variant" | "size" | "icon"> & { className?: string; children: ReactNode }) {
+  return (
+    <Link className={button(variant, size, className)} {...p}>
+      {Icon && <Icon size={glyph[size]} strokeWidth={1.75} aria-hidden />}
+      {children}
+    </Link>
+  );
+}
 
 export function Tip({ label, side = "bottom", children }: { label: ReactNode; side?: "top" | "right" | "bottom" | "left"; children: ReactNode }) {
   return (
@@ -45,7 +60,7 @@ export function Tip({ label, side = "bottom", children }: { label: ReactNode; si
           side={side}
           sideOffset={6}
           collisionPadding={8}
-          className="z-60 max-w-64 rounded-sm border border-line-strong bg-surface-2 px-2 py-1 text-sm text-ink"
+          className="z-60 max-w-64 rounded-sm border border-line-strong bg-surface-2 px-2.5 py-1.5 text-sm text-ink"
         >
           {label}
         </RTooltip.Content>
@@ -57,7 +72,7 @@ export function Tip({ label, side = "bottom", children }: { label: ReactNode; si
 export const IconButton = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { icon: LucideIcon; label: string; active?: boolean; side?: "top" | "right" | "bottom" | "left"; size?: number }
->(function IconButton({ icon: Icon, label, active, side = "bottom", size = 15, className, ...p }, ref) {
+>(function IconButton({ icon: Icon, label, active, side = "bottom", size = 16, className, ...p }, ref) {
   return (
     <Tip label={label} side={side}>
       <button
@@ -66,7 +81,7 @@ export const IconButton = forwardRef<
         aria-label={label}
         aria-pressed={active}
         className={cx(
-          "inline-flex size-7 shrink-0 items-center justify-center rounded-sm transition-colors duration-100 disabled:pointer-events-none disabled:opacity-40",
+          "inline-flex size-8 shrink-0 items-center justify-center rounded-sm transition-colors duration-100 disabled:pointer-events-none disabled:opacity-40",
           active ? "bg-surface-3 text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
           className,
         )}
@@ -109,7 +124,7 @@ export function Select<T extends string>({
           position="popper"
           sideOffset={4}
           collisionPadding={8}
-          className="animate-pop z-60 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) max-w-80 overflow-hidden rounded-sm border border-line-strong bg-surface"
+          className="animate-pop z-60 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) max-w-80 overflow-hidden rounded-md border border-line-strong bg-surface"
         >
           <RSelect.Viewport className="p-1">
             {options.map((o) => (
@@ -158,7 +173,7 @@ export function Switch({ checked, onChange, label, hint, disabled }: { checked: 
 }
 
 /** Two to four exclusive choices. */
-export function Segmented<T extends string>({ value, onChange, options, label, className, disabled }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; className?: string; disabled?: boolean }) {
+export function Segmented<T extends string>({ value, onChange, options, label, className, disabled }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; hint?: string }[]; label: string; className?: string; disabled?: boolean }) {
   return (
     <div role="radiogroup" aria-label={label} className={cx("inline-flex rounded-sm border border-line-strong bg-bg-3 p-px", className)}>
       {options.map((o) => (
@@ -166,11 +181,12 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           key={o.value}
           type="button"
           role="radio"
+          title={o.hint}
           aria-checked={value === o.value}
           disabled={disabled}
           onClick={() => onChange(o.value)}
           className={cx(
-            "h-6 flex-1 rounded-[2px] px-2 whitespace-nowrap transition-colors duration-100 disabled:opacity-45",
+            "h-7 flex-1 rounded-[4px] px-2.5 whitespace-nowrap transition-colors duration-100 disabled:opacity-45",
             value === o.value ? "bg-surface-3 text-ink" : "text-ink-3 hover:text-ink",
           )}
         >
@@ -187,14 +203,14 @@ export function Section({ title, children, defaultOpen = true, aside, id }: { ti
   const body = useId();
   return (
     <section className="border-b" id={id}>
-      <div className="flex h-8 items-center pr-3">
+      <div className="flex h-9 items-center pr-3">
         <h3 className="min-w-0 flex-1">
           <button
             type="button"
             aria-expanded={open}
             aria-controls={body}
             onClick={() => setOpen(!open)}
-            className="flex h-8 w-full items-center gap-1.5 pl-2 text-left text-base font-medium text-ink hover:text-ink"
+            className="flex h-9 w-full items-center gap-1.5 pl-2 text-left text-base font-medium text-ink hover:text-ink"
           >
             <ChevronRight size={13} className={cx("shrink-0 text-ink-3 transition-transform duration-150", open && "rotate-90")} aria-hidden />
             <span className="truncate">{title}</span>
@@ -211,7 +227,7 @@ export function Section({ title, children, defaultOpen = true, aside, id }: { ti
 
 export function PaneHeader({ title, children, as: H = "h2" }: { title: ReactNode; children?: ReactNode; as?: "h1" | "h2" }) {
   return (
-    <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b pr-1.5 pl-3">
+    <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b pr-1.5 pl-3">
       <H className="truncate text-base font-medium">{title}</H>
       <div className="flex items-center gap-0.5">{children}</div>
     </div>
@@ -266,13 +282,13 @@ export function Modal({
         <RDialog.Content
           aria-describedby={description ? undefined : ""}
           className={cx(
-            "animate-pop fixed inset-x-3 top-[12vh] z-50 mx-auto max-h-[76vh] overflow-auto rounded-md border border-line-strong bg-surface",
-            wide ? "max-w-3xl" : "max-w-md",
+            "animate-pop fixed inset-x-3 top-[10vh] z-50 mx-auto max-h-[80vh] overflow-auto rounded-md border border-line-strong bg-surface",
+            wide ? "max-w-4xl" : "max-w-md",
           )}
         >
           <div className="flex items-start justify-between gap-3 px-4 pt-3.5">
             <div>
-              <RDialog.Title className="text-md font-medium">{title}</RDialog.Title>
+              <RDialog.Title className="text-lg font-medium">{title}</RDialog.Title>
               {description && <RDialog.Description className="mt-1 text-ink-2">{description}</RDialog.Description>}
             </div>
             <RDialog.Close asChild>
@@ -338,7 +354,7 @@ export function Menu({ trigger, items, align = "start", label }: { trigger: Reac
           sideOffset={4}
           collisionPadding={8}
           aria-label={label}
-          className="animate-pop z-60 max-h-[70vh] min-w-44 overflow-auto rounded-sm border border-line-strong bg-surface p-1"
+          className="animate-pop z-60 max-h-[70vh] min-w-48 overflow-auto rounded-md border border-line-strong bg-surface p-1"
         >
           {items.map((m, i) => {
             if (m.separator) return <RMenu.Separator key={i} className="my-1 h-px bg-line-strong" />;

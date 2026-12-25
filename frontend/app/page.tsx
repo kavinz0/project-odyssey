@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { OverviewPage } from "@/components/home/overview";
+import { MissionHome } from "@/components/missions/home";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Missions" };
 export default function Page() {
-  return <OverviewPage />;
+  return <MissionHome />;
 }
