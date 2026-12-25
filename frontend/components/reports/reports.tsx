@@ -223,8 +223,9 @@ export function ReportsPage() {
         id="reports"
         title="Reports"
         timeline={false}
-        left={{ title: "Sections", body: left, size: 270 }}
-        right={{ title: "Export and pictures", body: right, size: 300 }}
+        open
+        left={{ title: "Sections", short: "Sections", body: left, size: 270 }}
+        right={{ title: "Export and pictures", short: "Export", body: right, size: 300 }}
         bar={
           run && (
             <Select

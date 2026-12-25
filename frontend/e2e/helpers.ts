@@ -15,6 +15,12 @@ export const test = base.extend<{ problems: string[] }>({
 });
 export { expect };
 
+/** Starts the browser in Engineering mode. New students start in Guided mode, so tests of the full tools have to ask for it. */
+export const engineering = (page: Page) =>
+  page.addInitScript(() => {
+    if (!localStorage.getItem("odyssey.settings")) localStorage.setItem("odyssey.settings", JSON.stringify({ state: { mode: "engineering" }, version: 1 }));
+  });
+
 /** Runs an example mission to its end in this browser's workspace, without the interface. */
 export async function finishedRun(page: Page, preset = "simple-rendezvous", name?: string): Promise<{ id: string; name: string }> {
   if (page.url() === "about:blank") await page.goto("/settings");

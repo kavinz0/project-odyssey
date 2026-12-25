@@ -1,26 +1,138 @@
 import { readFile } from "node:fs/promises";
 import { expect, finishedRun, test } from "./helpers";
 
-const PAGES = [
-  "Overview", "Mission Control", "Orbital Mechanics", "Rendezvous Analysis", "Navigation & Estimation", "Guidance Systems", "Docking Simulator",
-  "Scenario Builder", "Mission Results", "Technical Reports", "Research Library", "Documentation", "Settings",
-];
+const PLACES: Record<string, string[]> = {
+  Mission: [],
+  Flight: [],
+  Analysis: ["Overview", "Orbital mechanics", "Relative motion", "Navigation", "Guidance", "Docking", "Errors and uncertainty", "Constraints", "Experimental results"],
+  Spacecraft: [],
+  "Research Lab": ["Overview", "Scenarios", "Experiments", "Results", "Reports", "Model and limits", "Documentation", "Library"],
+};
 
 test("every page opens from the navigation", async ({ page }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  for (const name of PAGES) {
-    await nav.getByRole("link", { name, exact: true }).click();
-    await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name === "Overview" ? "Mission Overview" : name);
+  const main = page.getByRole("navigation", { name: "Main" });
+  for (const [place, tabs] of Object.entries(PLACES)) {
+    const link = main.getByRole("link", { name: place });
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", /page|true/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    for (const name of tabs) {
+      const tab = page.getByRole("navigation", { name: place }).getByRole("link", { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-current", "page");
+      await expect(page.getByRole("heading", { level: 1 })).not.toBeEmpty();
+    }
   }
+});
+
+test("addresses from before the redesign still lead somewhere", async ({ page }) => {
+  for (const [old, now] of [["/mission", "/flight"], ["/orbital", "/analysis/orbital-mechanics"], ["/scenarios", "/lab/scenarios"], ["/results", "/lab/results"], ["/learn/kalman", "/lab/learn/kalman"]]) {
+    await page.goto(old);
+    expect(new URL(page.url()).pathname).toBe(now);
+  }
+});
+
+test("a new student starts in Guided mode, and the mode changes no value", async ({ page }) => {
+  const run = await finishedRun(page, "guidance-comparison");
+  await page.goto(`/flight?run=${run.id}`);
+  const mode = (name: string) => page.getByRole("banner").getByRole("radio", { name });
+  await expect(mode("Guided")).toBeChecked();
+  const essentials = page.getByRole("region", { name: "Essential readings" });
+  await expect(essentials).toContainText("Distance to target");
+  await expect(page.getByRole("button", { name: "Stop the run" })).toHaveCount(0);
+  const strip = page.getByRole("slider", { name: "Mission time" });
+  await strip.focus();
+  await page.keyboard.press("End");
+  const t = await strip.getAttribute("aria-valuenow");
+  const text = await essentials.innerText();
+  const range = Number(text.match(/Distance to target\s*([\d.,]+)/)![1].replaceAll(",", ""));
+
+  await mode("Engineering").click();
+  await expect(page.getByRole("button", { name: "Stop the run" })).toBeVisible();
+  expect(await strip.getAttribute("aria-valuenow")).toBe(t);
+  const full = await page.getByRole("group", { name: "Main readings" }).getByText("Separation", { exact: true }).locator("../..").innerText();
+  expect(Math.abs(Number(full.match(/[\d,]+\.\d+/)![0].replaceAll(",", "")) - range)).toBeLessThan(0.51);
+
+  // The choice is remembered.
+  await page.reload();
+  await expect(mode("Engineering")).toBeChecked();
+});
+
+test("a value explains itself", async ({ page }) => {
+  const run = await finishedRun(page, "guidance-comparison");
+  await page.goto(`/flight?run=${run.id}`);
+  await page.getByRole("region", { name: "Essential readings" }).getByRole("button", { name: /Closing speed/ }).click();
+  const card = page.getByRole("dialog");
+  for (const part of [/Why it matters/i, /Now/i, /Exact definition|Definition/i, /m\/s/]) await expect(card).toContainText(part);
+});
+
+test("a closed side pane cannot be reached with the keyboard, an open one can", async ({ page }) => {
+  await finishedRun(page, "guidance-comparison");
+  await page.goto("/analysis/navigation");
+  const closed = page.locator("#right [inert]");
+  await expect(closed).toHaveCount(1);
+  await page.getByRole("button", { name: "Readings" }).click();
+  await expect(closed).toHaveCount(0);
+  await expect(page.locator("#right")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Readings" }).click();
+  await expect(closed).toHaveCount(1);
+});
+
+test("a chart can be enlarged", async ({ page }) => {
+  const run = await finishedRun(page, "guidance-comparison");
+  await page.goto(`/flight?run=${run.id}`);
+  await page.goto("/analysis/guidance");
+  await page.getByRole("button", { name: "Enlarge Tracking error" }).click();
+  await expect(page.getByRole("dialog").getByRole("img", { name: /^Tracking error over time/ }).locator("canvas")).toBeVisible();
+});
+
+test("spacecraft components are explained and shown on the model", async ({ page }) => {
+  await page.goto("/spacecraft");
+  const list = page.getByRole("navigation", { name: "Components" });
+  await list.getByRole("button", { name: "Thrusters" }).click();
+  const text = page.getByRole("article");
+  await expect(text).toContainText("Simplified");
+  await expect(text).toContainText("420");
+  await text.getByText("How the engine models it").click();
+  await expect(text).toContainText("No single thrusters");
+  await page.getByRole("radio", { name: "Meridian, the target" }).click();
+  await list.getByRole("button", { name: "Radiators" }).click();
+  await expect(text).toContainText("Drawn only");
+  await page.getByRole("radio", { name: "Axes and attitude" }).click();
+  await expect(page.getByRole("img", { name: /^Orientation error over time/ }).locator("canvas")).toBeVisible();
+  // The clip comes from the engine and plays by itself.
+  const time = page.getByRole("slider", { name: "Time", exact: true });
+  await expect.poll(async () => Number(await time.inputValue())).toBeGreaterThan(5);
+});
+
+test("a question of the lab opens a plan, runs it and keeps the result", async ({ page }) => {
+  await page.goto("/lab");
+  await page.getByRole("link", { name: /Which control law needs the least propellant/ }).click();
+  await expect(page.getByRole("button", { name: "Run 25 simulations" })).toBeVisible();
+  for (const law of ["PID", "LQR", "MPC"]) await page.getByRole("checkbox", { name: law, exact: true }).uncheck();
+  await page.getByLabel("Seeds per case").fill("2");
+  await page.getByLabel("Seeds per case").press("Tab");
+  await page.getByRole("button", { name: "Run 4 simulations" }).click();
+  await expect(page).toHaveURL(/experiment=/);
+  await expect(page.locator("main")).toContainText(/2 of 2.*2 of 2/s);
+  await page.goto("/analysis/experiments");
+  await expect(page.locator("main")).toContainText("Guidance comparison case");
+});
+
+test("the model page runs the checks of the engine", async ({ page }) => {
+  await page.goto("/lab/model");
+  await expect(page.getByRole("region", { name: "The engine checks itself" })).toContainText("6 of 6 within limits");
+  await expect(page.getByRole("heading", { name: "Sensors" })).toBeVisible();
 });
 
 test("without runs, pages say what to do and invent nothing", async ({ page }) => {
   await page.goto("/lab/results");
   await expect(page.locator("main")).toContainText("No results yet");
+  await page.goto("/flight");
+  await expect(page.locator("main")).toContainText("Nothing is flying yet");
   await page.goto("/");
-  await expect(page.locator("main")).toContainText(/example/i);
+  await expect(page.locator("main")).toContainText("No mission passed yet");
 });
 
 test("search finds pages and lessons", async ({ page }) => {
@@ -34,25 +146,32 @@ test("search finds pages and lessons", async ({ page }) => {
 
 test("a scenario is checked, saved, launched and deleted", async ({ page }) => {
   await page.goto("/lab/scenarios");
-  const step = (n: RegExp) => page.getByRole("navigation", { name: "Scenario steps" }).getByRole("button", { name: n }).click();
-  await step(/Target orbit/);
+  await page.getByRole("button", { name: /Simplified rendezvous/ }).click();
+  await page.getByRole("button", { name: "Set parameters" }).click();
+  await page.getByRole("button", { name: /^Orbit of Meridian/ }).click();
   const ecc = page.getByLabel("Eccentricity");
   await ecc.fill("0.2");
   await ecc.press("Tab");
   await expect(page.locator("main")).toContainText(/perigee|below/i);
   await ecc.fill("0.001");
   await ecc.press("Tab");
-  await step(/Review/);
+  await expect(page.locator("main")).toContainText("Valid scenario");
+  await page.getByRole("button", { name: "Review", exact: true }).last().click();
   await page.getByLabel("Name").fill("Browser test");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  const options = page.getByRole("button", { name: "Options for Browser test", exact: true });
-  await expect(options).toBeVisible();
+  await expect(page).toHaveURL(/open=/);
   await page.reload();
+  const options = page.getByRole("button", { name: "Options for Browser test", exact: true });
   await expect(options).toBeVisible();
   await options.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete scenario" }).click();
   await expect(options).toHaveCount(0);
+  // Still open in the builder, so it can fly.
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /Review/ }).click();
+  await page.getByRole("button", { name: "Launch" }).click();
+  await expect(page).toHaveURL(/\/flight/);
+  await expect(page.getByRole("banner")).toContainText("Browser test");
 });
 
 test("results are renamed, compared, exported and deleted", async ({ page }) => {

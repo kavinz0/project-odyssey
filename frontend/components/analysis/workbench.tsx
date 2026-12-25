@@ -40,12 +40,14 @@ export function useDepth() {
 
 interface Side {
   title: string;
+  /** Name on the button in Guided mode, where the title would be too long. */
+  short?: string;
   body: ReactNode;
   size?: number;
 }
 
 /** Page frame of the analysis tools: a bar, up to two side panes, the work area and the shared timeline. */
-export function Workbench({ id, title, about, bar, left, right, children, timeline = true, open = false }: { id: string; title: string; about?: About; bar?: ReactNode; left?: Side; right?: Side; children: ReactNode; timeline?: boolean; /** The left pane is the point of the page, so it is open in both modes. */ open?: boolean }) {
+export function Workbench({ id, title, about, bar, left, right, children, timeline = true, open = false }: { id: string; title: string; about?: About; bar?: ReactNode; left?: Side; right?: Side; children: ReactNode; timeline?: boolean; /** The side panes are the point of the page, so they are open in both modes. */ open?: boolean }) {
   const wide = useMedia("(min-width: 1100px)");
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const l = usePanelRef();
@@ -59,6 +61,10 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
     if (c.getSize().inPixels < 260) c.resize(p === l ? 300 : 312);
   };
   const engineering = useEngineering();
+  const shown = engineering || open;
+  // A closed pane keeps its place beside the page with a width of zero. Its controls must not be reachable there.
+  const [closed, setClosed] = useState<{ left?: boolean; right?: boolean }>({});
+  const watch = (side: "left" | "right") => (size: { inPixels: number }) => setClosed((c) => (c[side] === size.inPixels < 1 ? c : { ...c, [side]: size.inPixels < 1 }));
   if (wide === null) return null;
   const toggle = ({ icon, side, title: name, act }: { icon: typeof PanelLeft; side: Side; title: string; act: () => void }) =>
     engineering ? (
@@ -68,15 +74,19 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
         {name}
       </Button>
     );
-  const pane = (s: Side) => <div className="pane h-full overflow-auto">{s.body}</div>;
+  const pane = (s: Side, side: "left" | "right") => (
+    <div className="pane h-full overflow-auto" inert={closed[side] ?? !shown}>
+      {s.body}
+    </div>
+  );
   return (
     <div className="flex h-full flex-col bg-bg">
       <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b bg-bg-2 py-1.5 pr-1.5 pl-3">
         <h1 className="sr-only">{title}</h1>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full max-sm:pr-1.5 empty:hidden">{bar}</div>
         <div className={cx("ml-auto flex", engineering ? "gap-0.5" : "gap-2 pr-1.5")}>
-          {left && toggle({ icon: PanelLeft, side: left, title: "Settings", act: wide ? flip(l) : () => setDrawer("left") })}
-          {right && toggle({ icon: PanelRight, side: right, title: "Readings", act: wide ? flip(r) : () => setDrawer("right") })}
+          {left && toggle({ icon: PanelLeft, side: left, title: left.short ?? "Settings", act: wide ? flip(l) : () => setDrawer("left") })}
+          {right && toggle({ icon: PanelRight, side: right, title: right.short ?? "Readings", act: wide ? flip(r) : () => setDrawer("right") })}
         </div>
       </header>
       {about && !engineering && (
@@ -93,8 +103,8 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
         <Group orientation="horizontal" className="min-h-0 flex-1" key={engineering ? "e" : "g"} id={`${id}-columns-${engineering ? "e" : "g"}`}>
           {left && (
             <>
-              <Panel id="left" panelRef={l} defaultSize={engineering || open ? (left.size ?? 300) : 0} minSize={250} maxSize={440} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
-                {pane(left)}
+              <Panel id="left" panelRef={l} onResize={watch("left")} defaultSize={shown ? (left.size ?? 300) : 0} minSize={250} maxSize={440} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
+                {pane(left, "left")}
               </Panel>
               <Handle />
             </>
@@ -105,8 +115,8 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
           {right && (
             <>
               <Handle />
-              <Panel id="right" panelRef={r} defaultSize={engineering ? (right.size ?? 312) : 0} minSize={260} maxSize={480} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
-                {pane(right)}
+              <Panel id="right" panelRef={r} onResize={watch("right")} defaultSize={shown ? (right.size ?? 312) : 0} minSize={260} maxSize={480} collapsible collapsedSize={0} groupResizeBehavior="preserve-pixel-size">
+                {pane(right, "right")}
               </Panel>
             </>
           )}

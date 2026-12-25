@@ -182,6 +182,7 @@ export function FlightPage() {
   const tall = useMedia("(min-height: 780px)");
   const engineering = useEngineering();
   const box = useRef<HTMLDivElement>(null);
+  const flying = useMission((s) => !!s.run || s.loading);
   const refs = { setup: usePanelRef(), charts: usePanelRef(), readings: usePanelRef() };
   const [drawer, setDrawer] = useState<"setup" | "readings" | null>(null);
   // Guided mode starts with the 3D view alone, Engineering mode with everything. Panes that were opened or closed by hand are kept per mode.
@@ -235,9 +236,9 @@ export function FlightPage() {
         </Group>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
-          <div className="h-[56%] min-h-72">{stage}</div>
-          <Stack onOpen={setDrawer} />
-          {engineering && (
+          <div className={flying ? "h-[56%] min-h-72" : "h-full"}>{stage}</div>
+          {flying && <Stack onOpen={setDrawer} />}
+          {flying && engineering && (
             <div className="h-[36rem] border-t">
               <ChartDock playback={mission} />
             </div>

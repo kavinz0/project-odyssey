@@ -122,8 +122,11 @@ function Lines() {
 }
 
 export function AnalysisOverview() {
+  const run = useMission((s) => !!s.run);
+  const shown = usePlayback(mission, (p) => p.history.rows > 0) && run;
   return (
     <div className="h-full overflow-auto">
+      {!shown && <h1 className="sr-only">Analysis</h1>}
       <RunGate>
         <Lines />
       </RunGate>

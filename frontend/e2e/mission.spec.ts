@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { expect, finishedRun, seconds, test } from "./helpers";
+import { engineering, expect, finishedRun, seconds, test } from "./helpers";
+
+test.beforeEach(({ page }) => engineering(page));
 
 test("a mission starts from an example, plays, pauses, changes speed and can be stopped", async ({ page }) => {
   await page.goto("/flight");
-  await expect(page.getByRole("heading", { name: "Start a mission" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing is flying yet" })).toBeVisible();
   await page.getByRole("button", { name: /Full rendezvous/ }).click();
   const timeline = page.getByRole("region", { name: "Timeline" });
   const clock = timeline.getByTitle("Simulated mission time");
@@ -49,7 +51,7 @@ test("telemetry, clock and timeline show the same recorded state", async ({ page
   const [it, ir] = [head.findIndex((h) => /^t\b|^time/i.test(h)), head.findIndex((h) => /^range(_|$|\s)/i.test(h))];
   expect([it, ir].every((k) => k >= 0), head.join()).toBe(true);
   const rows = lines.slice(1).map((l) => l.split(",").map(Number)).filter((r) => Math.abs(r[it] - clock) <= 30);
-  const shown = await page.getByText("Separation", { exact: true }).first().locator("..").innerText();
+  const shown = await page.getByRole("group", { name: "Main readings" }).getByText("Separation", { exact: true }).locator("../..").innerText();
   const value = Number(shown.match(/[\d,]+\.\d+/)![0].replaceAll(",", "")) * (/km/.test(shown) ? 1000 : 1);
   expect(Math.min(...rows.map((r) => Math.abs(r[ir] - value)))).toBeLessThan(0.51);
 });

@@ -39,7 +39,7 @@ export function Headline({ playback }: { playback: Playback }) {
   const [r, u] = distance(h.at("range", i), unit);
   const go = timeToGo(h, i, playback.t, phase, status?.plan ?? null);
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-2 px-3 py-2.5">
+    <div role="group" aria-label="Main readings" className="grid grid-cols-2 gap-x-3 gap-y-2 px-3 py-2.5">
       <Primary term="distance" label="Separation" value={r} unit={u} />
       <Primary term="rangeRate" label="Range rate" value={fixed(h.at("rrate", i), 3)} unit="m/s" />
       <Primary label={go?.label ?? "Phase time"} value={go ? met(go.value) : met(playback.t)} unit="" />
