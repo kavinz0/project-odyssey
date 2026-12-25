@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { runState, when } from "@/lib/format";
 import { useMedia } from "@/lib/hooks";
+import { useKept } from "@/lib/kept";
 import { configure, GRADE, initialValues, MISSIONS, missionOfSource, type Mission } from "@/lib/missions";
 import { MILESTONES, recommended, useProgress } from "@/lib/progress";
 import { useScene } from "@/lib/scene-store";
@@ -121,6 +122,7 @@ function Stage({ m }: { m: Mission }) {
 
 function Achievements() {
   const { records, milestones } = useProgress();
+  const kept = useKept();
   const passed = MISSIONS.filter((m) => records[m.id]?.passed);
   const bests = MISSIONS.filter((m) => records[m.id]?.best);
   return (
@@ -128,7 +130,7 @@ function Achievements() {
       <div>
         <h2 className="text-lg">Your progress</h2>
         <p className="mt-1 text-ink-2">
-          {passed.length === 0 ? "No mission passed yet." : passed.length === MISSIONS.length ? "All six missions passed." : `${passed.length} of ${MISSIONS.length} missions passed.`} It is stored in this browser only.
+          {passed.length === 0 ? "No mission passed yet." : passed.length === MISSIONS.length ? "All six missions passed." : `${passed.length} of ${MISSIONS.length} missions passed.`} It is stored in this browser only.{kept.note && ` ${kept.note} Your progress stays.`}
         </p>
         {bests.length > 0 && (
           <dl className="mt-3 border-t border-line-strong">
@@ -138,9 +140,13 @@ function Achievements() {
                   {m.name}, {records[m.id]!.best!.label.toLowerCase()}
                 </dt>
                 <dd>
-                  <Link href={`/flight?run=${records[m.id]!.best!.run}`} className="num hover:underline" title="Open this flight">
-                    {records[m.id]!.best!.shown}
-                  </Link>
+                  {kept.deleted(records[m.id]!.best!.at) ? (
+                    <span className="num">{records[m.id]!.best!.shown}</span>
+                  ) : (
+                    <Link href={`/flight?run=${records[m.id]!.best!.run}`} className="num hover:underline" title="Open this flight">
+                      {records[m.id]!.best!.shown}
+                    </Link>
+                  )}
                 </dd>
               </div>
             ))}

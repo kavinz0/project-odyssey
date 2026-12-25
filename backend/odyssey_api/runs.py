@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 from odyssey_sim import MODEL_VERSION
@@ -12,11 +14,23 @@ from odyssey_sim.engine.columns import WIDTH
 from odyssey_sim.engine.metrics import summarize
 from odyssey_sim.engine.simulator import Simulator
 from odyssey_sim.scenarios.schema import Scenario
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from .db import ActivityRow, RunRow, SegmentRow, now
 
 MAX_STEPS_PER_CALL = 6000
+
+
+def days(setting: str) -> int | None:
+    """Days a flight is kept. Without the setting, flights are never deleted automatically."""
+    if not setting.strip():
+        return None
+    if not setting.strip().isdecimal() or int(setting) < 1:
+        raise ValueError(f"ODYSSEY_KEEP_DAYS must be a whole number of days from 1, not {setting!r}.")
+    return int(setting)
+
+
+KEEP_DAYS = days(os.environ.get("ODYSSEY_KEEP_DAYS", ""))
 
 # One request at a time may move a run forward. Between servers, PostgreSQL locks the row of the run (see main.owned).
 # A fixed number of locks is shared by all runs, so requests for unknown ids cannot fill the memory.
@@ -39,9 +53,26 @@ def scenario_of(run: RunRow) -> Scenario:
     return Scenario.model_validate(run.config)
 
 
+def delete_old(s) -> None:
+    """Deletes the flights of all browsers that were launched more than KEEP_DAYS ago, with their history."""
+    if KEEP_DAYS is None:
+        return
+    limit = (datetime.now(UTC) - timedelta(days=KEEP_DAYS)).isoformat(timespec="milliseconds")
+    # A flight that another request holds is left for the next launch.
+    q = select(RunRow.id).where(RunRow.created < limit).with_for_update(skip_locked=True)
+    old = s.scalars(q).all()
+    if not old:
+        return
+    links = [f"{page}{id_}" for id_ in old for page in ("/mission?run=", "/results/")]
+    s.execute(update(ActivityRow).where(ActivityRow.link.in_(links)).values(link=""))
+    s.execute(delete(SegmentRow).where(SegmentRow.run_id.in_(old)))
+    s.execute(delete(RunRow).where(RunRow.id.in_(old)))
+
+
 def create(s, workspace: str, scenario: Scenario, name: str, source: str) -> RunRow:
     # Building the simulator first proves that the scenario can start.
     Simulator(scenario)
+    delete_old(s)
     run = RunRow(
         workspace=workspace,
         name=name,

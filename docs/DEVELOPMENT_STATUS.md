@@ -28,8 +28,9 @@ Physics limits are in [TECHNICAL_MODEL.md](TECHNICAL_MODEL.md). Limits of the so
 * **No accounts or quota.** With `NEXT_PUBLIC_ODYSSEY_SHARED=1` each browser holds a random key to its own data. Whoever has the key has the
   data, and losing the browser storage loses access. The public site allows 1200 API requests a minute from one internet address (Vercel firewall);
   other public installations need their own limit.
-* **Stored flights are never removed automatically.** A flight takes 0.6 to 3 MB, and the free database holds 1 GB, so roughly 350 full
-  docking missions fill it. After that nothing new can be stored.
+* **The public site keeps flights for 30 days** (`ODYSSEY_KEEP_DAYS`); every launch deletes older ones of all visitors. Scenarios, comparisons and
+  the progress stored in the browser stay. A flight takes 0.6 to 3 MB and the free database holds 1 GB, so more than about 350 full docking missions
+  in 30 days would still fill it. A local installation deletes nothing by itself.
 * **PostgreSQL is tested by hand only** (version 18, all API tests; all browser tests against the public site on 25 December 2026). GitHub runs the
   tests on SQLite.
 * **A run needs 0.7 to 3.7 MB of storage.** Nothing is deleted automatically, so a small database fills after some hundred runs.
@@ -56,7 +57,7 @@ No open defects are known.
 
 ## Possible next steps
 
-1. Remove old flights from the public database after a while, so that it cannot fill up.
+1. Watch the size of the public database when a whole class uses the site.
 2. Compare a free-drift case with GMAT and add the result to the technical model.
 3. Elliptical-orbit relative motion (Yamanaka and Ankersen), which removes the eccentricity limit of planning and filtering.
 4. Individual thrusters with minimum pulse and torque coupling.

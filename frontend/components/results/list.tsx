@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useMemo, useState } from "react";
 import { api } from "@/lib/api";
+import { useKept } from "@/lib/kept";
 import { ALGORITHM, dateTime, distance, duration, OBJECTIVE, OUTCOME, runState } from "@/lib/format";
 import type { Objective, RunSummary } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
@@ -48,6 +49,7 @@ export function ResultsPage() {
   const [picked, setPicked] = useState<string[]>([]);
   const [shown, setShown] = useState(PAGE);
   const act = useRunActions(() => setPicked([]));
+  const kept = useKept();
 
   const list = useMemo(() => {
     const all = (runs.data ?? []).filter(
@@ -100,6 +102,7 @@ export function ResultsPage() {
           <span className="text-ink-3">{picked.length < 2 ? `Select two to ${MAX_COMPARE} runs to compare them.` : picked.length > MAX_COMPARE ? `Up to ${MAX_COMPARE} runs can be compared.` : ""}</span>
         </div>
       )}
+      {kept.note && !!runs.data?.length && <p className="border-b px-4 py-1.5 text-ink-2">{kept.note} Export what you want to keep.</p>}
       <div className="min-h-0 flex-1 overflow-auto">
         {runs.error && !runs.data ? (
           <Empty title="The stored runs could not be read" action={<Button onClick={() => location.reload()}>Try again</Button>}>

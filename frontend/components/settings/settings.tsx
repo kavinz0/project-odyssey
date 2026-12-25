@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useKept } from "@/lib/kept";
 import { useApp } from "@/lib/app-store";
 import { useSettings, type Quality } from "@/lib/settings";
 import { useApi } from "@/lib/use-api";
@@ -52,6 +53,7 @@ export function SettingsPage() {
   const online = useApp((a) => a.online);
   const overview = useApi("overview", api.overview);
   const [reset, setReset] = useState(false);
+  const kept = useKept();
   return (
     <div className="h-full overflow-auto">
       <div className="mx-auto max-w-4xl px-5 py-6">
@@ -121,7 +123,7 @@ export function SettingsPage() {
             <Row label="Saved scenarios" value={overview.data?.stats.scenarios ?? "–"} />
           </Rows>
           <p className="text-ink-3">
-            Runs are deleted one by one or in groups on the page <Link href="/lab/results" className="text-link hover:underline">Results</Link>.
+            Runs are deleted one by one or in groups on the page <Link href="/lab/results" className="text-link hover:underline">Results</Link>.{kept.note && ` ${kept.note} Scenarios and comparisons stay.`}
           </p>
         </Group>
 

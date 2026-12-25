@@ -15,7 +15,8 @@ sys.path = [p for p in sys.path if not p.startswith((root + "/simulation", root 
 spec = importlib.util.spec_from_file_location("entry", file)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-print(getattr(module, name).title)
+from odyssey_api import runs
+print(getattr(module, name).title, "keeps flights for", runs.KEEP_DAYS, "days")
 """
 
 
@@ -33,3 +34,4 @@ def test_the_server_starts_from_the_entry_point_in_vercel_json(tmp_path):
     )
     assert result.returncode == 0, result.stderr
     assert "ODYSSEY" in result.stdout
+    assert "keeps flights for 30 days" in result.stdout

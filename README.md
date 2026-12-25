@@ -78,6 +78,7 @@ No setting is needed for local use. `.env.example` lists them all.
 | --- | --- | --- | --- |
 | `DATABASE_URL` | API | SQLite in `data/` | PostgreSQL address |
 | `ODYSSEY_ALLOWED_ORIGINS` | API | localhost:3000 | Web addresses allowed to call the API directly, separated by commas |
+| `ODYSSEY_KEEP_DAYS` | API | off, 30 at Vercel | Deletes flights this many days after launch, whenever a new one is launched. Without it flights are kept |
 | `ODYSSEY_API_URL` | web **build** | http://127.0.0.1:8000 | Where the web server finds the API. Fixed when `next build` runs |
 | `NEXT_PUBLIC_ODYSSEY_SHARED` | web **build** | off, on at Vercel | `1` gives each browser its own private workspace. Use it on any public installation |
 | `ODYSSEY_DIST_DIR` | web | `.next` | Build folder |

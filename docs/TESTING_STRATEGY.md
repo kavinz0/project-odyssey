@@ -5,9 +5,9 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 
 | Suite | Tests | Time* | Command |
 | --- | --- | --- | --- |
-| Engine and API (pytest, 4 processes) | 186, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
+| Engine and API (pytest, 4 processes) | 191, four only on PostgreSQL | 20 to 75 s | `uv run pytest` |
 | Display code, mission grading, explanations (Vitest) | 83 | 1 s | `cd frontend && npm test` |
-| Browser (Playwright, production build) | 33, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
+| Browser (Playwright, production build) | 34, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
 | Style and types | | 15 s | `uv run ruff check .`, `npm run typecheck`, `npm run lint` |
 
 \* Apple M2, 8 GB.
@@ -41,11 +41,11 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 ## API
 
 Real HTTP requests against a temporary database: segments, rewinding commands, reports of every example, separation of workspaces, limits on
-size and values, damaged pictures, unknown ids. Two tests protect the storage order: changes are committed before the response, and two processes
+size and values, damaged pictures, unknown ids, deletion of old flights. Two tests protect the storage order: changes are committed before the response, and two processes
 on one run give a clean conflict.
 
-With `ODYSSEY_TEST_POSTGRES` the same tests run on a PostgreSQL server, together with three more: several servers on one run take turns, several
-servers can start on an empty database, and text that PostgreSQL refuses gives a clear error. GitHub runs only the SQLite version.
+With `ODYSSEY_TEST_POSTGRES` the same tests run on a PostgreSQL server, together with four more: several servers on one run take turns, several
+launches can delete old flights at once, several servers can start on an empty database, and text that PostgreSQL refuses gives a clear error. GitHub runs only the SQLite version.
 
 ## Browser
 

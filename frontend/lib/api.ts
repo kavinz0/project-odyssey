@@ -96,6 +96,8 @@ export interface Health {
   model_version: string;
   constants_version: string;
   database: string;
+  /** Days after which this server deletes a flight, null when it keeps them all. */
+  keep_days: number | null;
 }
 export interface ValidationReport {
   ok: boolean;

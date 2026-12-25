@@ -2,6 +2,7 @@ import csv
 import io
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -245,6 +246,52 @@ def test_delete_run_removes_history(c):
     assert c.get(f"/api/runs/{rid}/history").status_code == 404
 
 
+def launched(rid, days_ago):
+    with db.Session.begin() as s:
+        when = datetime.now(UTC) - timedelta(days=days_ago)
+        s.get(db.RunRow, rid).created = when.isoformat(timespec="milliseconds")
+
+
+def test_a_launch_deletes_flights_that_are_too_old(c, monkeypatch):
+    monkeypatch.setattr(runs, "KEEP_DAYS", 30)
+    old, recent = start(c), start(c)
+    advance(c, old, 50)
+    launched(old, 30.01)
+    launched(recent, 29.99)
+    # The launch of any visitor cleans up, so flights of browsers that never come back go too.
+    other = c.post("/api/runs", json={"config": config()}, headers={"X-Odyssey-Workspace": "b" * 32})
+    assert other.status_code == 201
+    assert c.get(f"/api/runs/{old}").status_code == 404
+    assert c.get(f"/api/runs/{recent}").status_code == 200
+    with db.Session() as s:
+        assert s.get(db.SegmentRow, (old, 0)) is None
+    links = [a["link"] for a in c.get("/api/overview").json()["activity"]]
+    assert any(recent in x for x in links)
+    assert not any(old in x for x in links)
+
+
+def test_flights_are_kept_without_a_limit(c):
+    assert runs.KEEP_DAYS is None
+    rid = start(c)
+    launched(rid, 4000)
+    start(c)
+    assert c.get(f"/api/runs/{rid}").status_code == 200
+
+
+def test_the_server_tells_how_long_flights_are_kept(c, monkeypatch):
+    assert c.get("/api/health").json()["keep_days"] is None
+    monkeypatch.setattr(runs, "KEEP_DAYS", 30)
+    assert c.get("/api/health").json()["keep_days"] == 30
+
+
+def test_the_limit_is_read_from_the_setting():
+    assert runs.days("") is None
+    assert runs.days("30") == 30
+    for wrong in ("0", "-1", "a month"):  # 0 would delete everything
+        with pytest.raises(ValueError, match="ODYSSEY_KEEP_DAYS"):
+            runs.days(wrong)
+
+
 def test_bad_images_and_large_bodies(c):
     rid = start(c)
     r = c.post(f"/api/runs/{rid}/report.pdf", json={"images": [{"src": "file:///etc/passwd"}]})
@@ -351,6 +398,18 @@ def test_several_servers_on_one_run_take_turns(c, monkeypatch):
     assert codes == [200] * 4
     t = history(c, rid)[1][:, 0]
     assert np.array_equal(t, np.arange(200.0))  # every step once, none missing
+
+
+@postgres
+def test_several_launches_can_clean_up_at_once(c, monkeypatch):
+    monkeypatch.setattr(runs, "KEEP_DAYS", 30)
+    old = [start(c) for _ in range(8)]
+    for rid in old:
+        launched(rid, 31)
+    with ThreadPoolExecutor(6) as pool:
+        codes = list(pool.map(lambda _: c.post("/api/runs", json={"config": config()}).status_code, range(6)))
+    assert codes == [201] * 6
+    assert {c.get(f"/api/runs/{rid}").status_code for rid in old} == {404}
 
 
 @postgres

@@ -219,6 +219,7 @@ def health():
         "model_version": MODEL_VERSION,
         "constants_version": CONSTANTS_VERSION,
         "database": db.engine.dialect.name,
+        "keep_days": runs.KEEP_DAYS,
     }
 
 

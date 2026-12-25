@@ -219,6 +219,27 @@ test("results are renamed, compared, exported and deleted", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Second" })).toHaveCount(0);
 });
 
+test("visitors learn when flights are deleted, and old ones are not linked", async ({ page }) => {
+  await finishedRun(page);
+  const note = "Flights are deleted 30 days after launch.";
+  await page.goto("/lab/results");
+  await expect(page.locator("main")).toContainText(note);
+  await page.goto("/settings");
+  await expect(page.locator("main")).toContainText(note);
+  await page.evaluate(() => {
+    const best = (days: number) => ({ value: 1, shown: `${days} days`, label: "Best", run: "a".repeat(32), at: new Date(Date.now() - days * 86_400_000).toISOString() });
+    const record = (days: number) => ({ attempts: 1, passed: true, grade: 1, best: best(days), last: null, laws: [] });
+    const state = { records: { "first-orbit": record(31), "closing-the-gap": record(29) }, milestones: {}, seen: [], plans: {} };
+    localStorage.setItem("odyssey.progress", JSON.stringify({ state, version: 1 }));
+  });
+  await page.goto("/");
+  const progress = page.getByRole("region", { name: "Your progress" });
+  await expect(progress).toContainText(note);
+  await expect(progress.getByRole("link", { name: "29 days" })).toBeVisible();
+  await expect(progress.getByText("31 days")).toBeVisible();
+  await expect(progress.getByRole("link", { name: "31 days" })).toHaveCount(0);
+});
+
 test("a report takes a 3D picture and is exported as PDF", async ({ page }) => {
   const run = await finishedRun(page);
   await page.goto(`/lab/reports?run=${run.id}`);

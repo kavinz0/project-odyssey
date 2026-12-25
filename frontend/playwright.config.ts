@@ -47,7 +47,7 @@ export default defineConfig({
       cwd: "..",
       url: `http://127.0.0.1:${API}/api/health`,
       reuseExistingServer: !process.env.CI,
-      env: { DATABASE_URL: `sqlite:///${db}` },
+      env: { DATABASE_URL: `sqlite:///${db}`, ODYSSEY_KEEP_DAYS: "30" },
     },
     {
       command: `npx next build && npx next start --hostname 127.0.0.1 --port ${WEB}`,
