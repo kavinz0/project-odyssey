@@ -1,7 +1,7 @@
 # Development status
 
 **25 December 2026. Version 1.0.0. All phases of the plan are built, and the interface was redesigned for students (see
-[the redesign record](../ODYSSEY_UI_REDESIGN_PROGRESS.md)). The code is in a private GitHub repository. The app runs locally and is not hosted online.**
+[the redesign record](../ODYSSEY_UI_REDESIGN_PROGRESS.md)). The code is in a private GitHub repository. The app is online at <https://project-odyssey-zeta.vercel.app>.**
 
 ## Phases
 
@@ -19,15 +19,19 @@
 | 9 Visual review | done on desktop, tablet and phone sizes | |
 | 10 Tests, profiling, security review, build | done; the tests run on GitHub on every push | `.github/workflows/ci.yml` |
 | Redesign: missions, two modes, explanations, Spacecraft, Research Lab | done | `frontend/components/{missions,flight,spacecraft,lab}`, `frontend/lib/{missions,glossary,craft,insight}.ts` |
-| Publishing | code in a private repository; hosting **not done**, needs the owner's accounts and approval | see README, "Put it online" |
+| Publishing | done: private repository, public site on Vercel with a Neon PostgreSQL database; every push to `main` is published | `vercel.json`, `backend/vercel_entry.py` |
 
 ## Known limits
 
 Physics limits are in [TECHNICAL_MODEL.md](TECHNICAL_MODEL.md). Limits of the software:
 
-* **No accounts, quota or rate limit.** With `NEXT_PUBLIC_ODYSSEY_SHARED=1` each browser holds a random key to its own data. Whoever has the key has the
-  data, and losing the browser storage loses access. A public installation needs a rate limit in front of the API.
-* **PostgreSQL is tested by hand only** (version 18, all API tests). GitHub runs the tests on SQLite.
+* **No accounts or quota.** With `NEXT_PUBLIC_ODYSSEY_SHARED=1` each browser holds a random key to its own data. Whoever has the key has the
+  data, and losing the browser storage loses access. The public site allows 1200 API requests a minute from one internet address (Vercel firewall);
+  other public installations need their own limit.
+* **Stored flights are never removed automatically.** A flight takes 0.6 to 3 MB, and the free database holds 1 GB, so roughly 350 full
+  docking missions fill it. After that nothing new can be stored.
+* **PostgreSQL is tested by hand only** (version 18, all API tests; all browser tests against the public site on 25 December 2026). GitHub runs the
+  tests on SQLite.
 * **A run needs 0.7 to 3.7 MB of storage.** Nothing is deleted automatically, so a small database fills after some hundred runs.
 * **No migrations.** Tables are created when missing. A later change to a table needs a migration tool.
 * **Only Chromium was tested**, on a Mac with Apple M2. Phone tests use emulation.
@@ -47,11 +51,12 @@ No open defects are known.
 | Page almost unusable without a graphics card | Frames slower than 250 ms were taken for pauses, so the quality was never reduced | Low quality from the start when the processor draws, rests between long frames, tests |
 | Export hidden in Guided mode; closed side panes could still be reached with the keyboard | The panes of Reports started closed, and a closed pane only had a width of zero | Open on pages where the panes are the point, inert when closed, a test |
 | Error on wrong addresses | The prebuilt 404 page did not know the address, so its menu differed from the one in the browser | Built per request, a test |
+| The API did not start on Vercel | The host does not install the project, so its source folders were not found | `backend/vercel_entry.py`, a test that starts the API the same way |
 | Server errors for extreme numbers and damaged pictures | Missing bounds | Bounds and tests |
 
 ## Possible next steps
 
-1. Host the app on Vercel with a PostgreSQL database. The configuration is ready (`vercel.json`).
+1. Remove old flights from the public database after a while, so that it cannot fill up.
 2. Compare a free-drift case with GMAT and add the result to the technical model.
 3. Elliptical-orbit relative motion (Yamanaka and Ankersen), which removes the eccentricity limit of planning and filtering.
 4. Individual thrusters with minimum pulse and torque coupling.

@@ -5,7 +5,7 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 
 | Suite | Tests | Time* | Command |
 | --- | --- | --- | --- |
-| Engine and API (pytest, 4 processes) | 185, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
+| Engine and API (pytest, 4 processes) | 186, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
 | Display code, mission grading, explanations (Vitest) | 83 | 1 s | `cd frontend && npm test` |
 | Browser (Playwright, production build) | 33, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
 | Style and types | | 15 s | `uv run ruff check .`, `npm run typecheck`, `npm run lint` |

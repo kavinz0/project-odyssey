@@ -2,6 +2,8 @@
 
 **Orbital Rendezvous & Autonomous Docking Simulator.** *Navigate. Rendezvous. Connect.*
 
+Try it: <https://project-odyssey-zeta.vercel.app>
+
 ![The Flight page in Guided mode, during the approach](docs/images/flight.webp)
 
 A numerical simulation of one spacecraft finding, approaching and docking with another. Students fly six missions that build up to a
@@ -101,7 +103,8 @@ What the tests prove is described in [docs/TESTING_STRATEGY.md](docs/TESTING_STR
 
 **On Vercel**, `vercel.json` builds the web application and the API as two services of one project. Connect the repository, connect a PostgreSQL
 database (it sets `DATABASE_URL`) and add a rate limit for `/api/` in the project's firewall. The Python packages
-are above the normal size limit, so the project needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. Every push to `main` is then published.
+are above the normal size limit, so the project needs `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`. The API starts from
+`backend/vercel_entry.py`, because Vercel does not install the project as a package. Every push to `main` is then published.
 
 **Elsewhere**, run the two parts separately.
 
