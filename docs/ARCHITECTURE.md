@@ -54,6 +54,19 @@ workspace, and every query filters by it. Locks per run come from a fixed pool, 
 proxy and uvicorn otherwise both close them at 5 s, and a request sent at that moment fails (measured: 18 of 420 requests with the default,
 none of 420 with 75 s).
 
+**AD-12. The interface mode is only a view.** Guided and Engineering are one setting in the browser (`lib/settings.ts`). Components read it to
+decide what to show. It is not sent to the API and not stored with a run, and a browser test compares a value before and after the switch.
+
+**AD-13. Missions are graded from the record.** `frontend/lib/missions.ts` holds each mission as data: a scenario, the choices left to the student,
+and goals. The grade is a function of the stored run (its history, metrics and outcome). Nothing the interface does can complete a mission, and an
+operator command that changes the conditions makes the attempt "not counted". Progress is kept in the browser.
+
+**AD-14. Explanations have one source.** `lib/glossary.ts` defines each term once: plain words, why it matters, exact definition, symbol and unit.
+Labels, charts, limit bars and cards all refer to it by key. The value shown as "Now" is read from the history at the playhead.
+
+**AD-15. A preview stores nothing.** `POST /api/scenarios/preview` flies the start of a scenario without control. With `guided=true` it flies the first
+ten minutes with guidance. The briefing, the builder and the Spacecraft page use it, so their pictures come from the engine too.
+
 ## Data flow of a live run
 
 1. `POST /api/runs` with a scenario stores the run and its initial checkpoint.

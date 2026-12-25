@@ -5,9 +5,9 @@ numerical method, a conserved quantity or a statistical expectation. Repeating t
 
 | Suite | Tests | Time* | Command |
 | --- | --- | --- | --- |
-| Engine and API (pytest, 4 processes) | 184, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
-| Display code (Vitest) | 54 | 1 s | `cd frontend && npm test` |
-| Browser (Playwright, production build) | 17, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
+| Engine and API (pytest, 4 processes) | 185, three only on PostgreSQL | 20 to 75 s | `uv run pytest` |
+| Display code, mission grading, explanations (Vitest) | 83 | 1 s | `cd frontend && npm test` |
+| Browser (Playwright, production build) | 33, one only without a graphics card | 1 to 2 min | `cd frontend && npm run e2e` |
 | Style and types | | 15 s | `uv run ruff check .`, `npm run typecheck`, `npm run lint` |
 
 \* Apple M2, 8 GB.
@@ -51,15 +51,19 @@ servers can start on an empty database, and text that PostgreSQL refuses gives a
 
 A production build, its own API and an empty database. Each test has its own workspace. Tests operate the interface as a person does: start a
 mission, change speed, abort, scrub, save, compare, export PDF and CSV, reload, use a phone. One test reads the telemetry on screen
-and compares it with the recorded row in the exported table. Pages fail their test on any console error.
+and compares it with the recorded row in the exported table.
+
+Five missions are flown through the interface twice each: the plan a student finds first has to fail, a better one has to pass, and the grade has to
+be there after a reload. Another test switches between Guided and Engineering and checks that time and distance stay the same. Pages fail their test on any console error.
 
 GitHub runs all suites on every push to `main` (`.github/workflows/ci.yml`). Its machines have no graphics card, so the 3D view is drawn by the
 processor. To run the browser tests the same way on a Mac: `PLAYWRIGHT_SOFTWARE_GL=1 npm run e2e`.
 
 ## Manual checks
 
-Appearance and motion were reviewed in screenshots at desktop, tablet and phone size. Performance was measured in the production build at 1440 × 900 with doubled
-pixels while a mission played: 60 frames per second, 99 % of frames within 16.8 ms, no growth of memory in 12 s. Random and extreme input was sent to the API; the crashes it
+Appearance and motion were reviewed in screenshots at desktop, tablet and phone size. Performance was measured in the production build while a mission
+played, for 5 s each: Flight in both modes at 1440 × 900, Flight in Engineering mode at 1920 × 1080 and the navigation charts. All ran at 60 frames per
+second with 95 % of frames within 16.8 ms and no task longer than 50 ms. Random and extreme input was sent to the API; the crashes it
 found are now tests.
 
 ## Not covered

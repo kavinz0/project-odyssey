@@ -2,31 +2,40 @@
 
 **Orbital Rendezvous & Autonomous Docking Simulator.** *Navigate. Rendezvous. Connect.*
 
-![Mission Control during the approach](docs/images/mission-control.webp)
+![The Flight page in Guided mode, during the approach](docs/images/flight.webp)
 
-A numerical simulation of one spacecraft finding, approaching and docking with another, and a mission-control
-interface to run, inspect and compare those missions in the browser.
+A numerical simulation of one spacecraft finding, approaching and docking with another. Students fly six missions that build up to a
+docking and see why each attempt worked or failed. The same runs open in full engineering depth for analysis and experiments.
 
 > Educational software. It is not flight software, is not validated for operations and does not connect to any
 > hardware. Limits and tolerances are scenario assumptions.
 
 ## What it does
 
+* **Missions.** From a first orbit to a complete docking and a research question. You choose the plan, the engine flies it, and the recorded
+  result decides the grade.
+* **Two modes.** Guided shows the essentials and explains every value on a click. Engineering shows everything. Both show the same run: the mode
+  never changes a number.
 * **Orbital engine.** Two-body gravity with optional J2 and drag, three integrators, both vehicles propagated in an inertial frame.
 * **Navigation.** Noisy sensors with dropouts and outliers, linear and extended Kalman filters. Guidance only ever sees the estimate.
 * **Guidance.** Proportional, PID, LQR, Clohessy-Wiltshire targeting and model predictive control, all on the same reference path.
 * **Docking.** Port-to-port geometry, an approach corridor, a phase machine driven by conditions, and eight contact rules that decide success or failure.
-* **3D view.** Earth at true scale, both spacecraft, trajectories, corridor, frames and nine cameras. It draws recorded states and never
+* **3D view.** Earth at true scale, both spacecraft, trajectories, corridor, frames and ten cameras. It draws recorded states and never
   invents motion.
 * **Reproducible.** Scenario, seed and operator commands give the same run again, bit for bit on the same installation.
 * **Results.** Metrics, run comparison, repeated trials over seeds, PDF reports and CSV export, all from the stored run.
 
-Pages: Overview, Mission Control, Orbital Mechanics, Rendezvous Analysis, Navigation & Estimation, Guidance Systems, Docking Simulator,
-Scenario Builder, Mission Results, Technical Reports, Research Library, Learning, Settings.
+| Place | What it is for |
+| --- | --- |
+| Mission | Six missions, their goals, your grades and records |
+| Flight | The 3D view, the current objective, the controls and, in Engineering mode, commands, telemetry and charts |
+| Analysis | Orbital mechanics, relative motion, navigation, guidance, docking, errors, limits and experimental results of a flight |
+| Spacecraft | Every component of both vehicles, and whether the engine simulates it or only draws it |
+| Research Lab | Scenario builder, repeated experiments, stored results, reports, model limits, lessons and literature |
 
 | | |
 | --- | --- |
-| ![Docking view](docs/images/docking.webp) | ![Navigation analysis](docs/images/navigation.webp) |
+| ![The mission list](docs/images/missions.webp) | ![The Flight page in Engineering mode](docs/images/engineering.webp) |
 
 ## Run it
 
@@ -45,7 +54,8 @@ cd frontend && npm run build && cd ..
 node scripts/dev.mjs --prod
 ```
 
-Start with **Full rendezvous and docking** in Mission Control. Press play and raise the speed: the simulated mission lasts 80 minutes.
+Start with mission 1, or open Flight and watch **Full rendezvous and docking**. A docking lasts 80 simulated minutes; at the speed "Auto" the
+quiet parts pass quickly and the last metres run slowly.
 
 The engine also works without the interface:
 

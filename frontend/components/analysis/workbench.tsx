@@ -62,7 +62,8 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
   };
   const engineering = useEngineering();
   const shown = engineering || open;
-  // A closed pane keeps its place beside the page with a width of zero. Its controls must not be reachable there.
+  // A closed pane keeps its place beside the page with a width of zero. Its controls must not be reachable there,
+  // and "relative" keeps its hidden text from widening the page.
   const [closed, setClosed] = useState<{ left?: boolean; right?: boolean }>({});
   const watch = (side: "left" | "right") => (size: { inPixels: number }) => setClosed((c) => (c[side] === size.inPixels < 1 ? c : { ...c, [side]: size.inPixels < 1 }));
   if (wide === null) return null;
@@ -75,7 +76,7 @@ export function Workbench({ id, title, about, bar, left, right, children, timeli
       </Button>
     );
   const pane = (s: Side, side: "left" | "right") => (
-    <div className="pane h-full overflow-auto" inert={closed[side] ?? !shown}>
+    <div className="pane relative h-full overflow-auto" inert={closed[side] ?? !shown}>
       {s.body}
     </div>
   );

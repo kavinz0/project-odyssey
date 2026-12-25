@@ -1,19 +1,26 @@
 # Design system
 
-ODYSSEY is engineering software for one task: bringing a chaser spacecraft to a target. The people using it are
-students, engineers and reviewers who want to see *why* an approach worked. The interface is an instrument. The
-viewport is the subject.
+ODYSSEY has one task: bringing a chaser spacecraft to a target. A high-school student who opens it should know at once
+which mission is flying, what the spacecraft tries to do and whether it is going well. An engineer or reviewer has to
+reach every value behind it. The interface is an instrument. The viewport is the subject.
 
 ## Principles
 
-1. **Docked panes, not cards.** Panes share edges and are separated by one-pixel rules, as in CAD and flight-dynamics
-   tools. No shadows, no gaps, no floating tiles. Radius is 3 px on controls and 0 on panes.
+1. **The view first, depth on request.** Guided mode puts a few solid panels on the 3D view: the objective, the essential
+   readings, the camera bar. Engineering mode docks full panes around it, separated by one-pixel rules, as in CAD and
+   flight-dynamics tools. No shadows, no gradients, no glass. Radius is 3 px on controls and 0 on docked panes.
 2. **One memorable element: the range strip.** The timeline is not an empty scrub bar. Its track *is* the mission's
    separation profile on a log scale, split by phase, with events on it. You scrub through the approach itself.
 3. **Colour is a legend.** Each hue has one job everywhere: viewport, charts, readouts and reports.
 4. **Truth, estimate, reference are never confused.** They differ in colour *and* line style.
 5. **Numbers hold still.** Telemetry is set in tabular monospace with fixed decimals, so digits change in place.
 6. **Nothing decorative moves.** Motion answers an action (opening a pane, moving a camera) or shows simulated motion.
+   With reduced motion set in the system, camera changes are jumps.
+7. **Every label can explain itself.** A dotted underline opens a card: plain words, why it matters, the present value and
+   the exact definition. The words are the same everywhere (`lib/glossary.ts`).
+8. **Progress is earned.** The two rings of the project's mark stand for a mission: apart while it is open, joined when a
+   recorded flight met its goals. Three dots show the grade. No points, no confetti, no countdowns.
+9. **Say what is real.** Parts that are only drawn, values that are simplified and charts without data say so.
 
 ## Colour
 
@@ -49,35 +56,40 @@ Geist for the interface, Geist Mono for telemetry, coordinates, times and identi
 
 | Size | Use |
 |---|---|
-| 22 / 28 | page title |
-| 15 / 22 | pane title, reading text in documentation |
-| 13 / 18 | default interface text |
-| 12 / 16 | labels, units, table headers |
-| 20 mono | primary readouts (range, closing speed) |
+| 36 / 40 | title of a mission briefing |
+| 26 / 32 | page title |
+| 20 / 26 | primary readouts (monospace), section title |
+| 16 / 24 | pane title, reading text |
+| 14 / 20 | default interface text |
+| 13 / 18 | labels, units, table headers |
+| 12 / 16 | chart axes, dense legends |
 
 ## Layout
 
+Five places on a rail: Mission, Flight, Analysis, Spacecraft, Research Lab. Analysis and Research Lab have a row of tabs.
+
 ```
-+----+----------------------------------------------------------------+
-|    | command bar: mission, state, transport, search, save, settings |
-|rail+-----------+--------------------------------------+-------------+
-|    | configure |                                      | telemetry   |
-|    |           |              viewport                |             |
-|    |           |                                      |             |
-|    +-----------+--------------------------------------+-------------+
-|    | range strip: separation profile, phases, events, playhead      |
-|    +-----------------------------------------+----------------------+
-|    | charts                                  | event log            |
-|    +-----------------------------------------+----------------------+
-|    | status bar: sim time, UTC, frame, frame rate, engine           |
-+----+----------------------------------------------------------------+
+Flight, Guided                                    Flight, Engineering
++----+---------------------------------------+    +----+---------------------------------------+
+|    | mission, state, search, mode          |    |    | mission, state, search, mode          |
+|    +---------------------------------------+    |    +---------+-------------------+---------+
+|rail| [objective]                [readings] |    |rail| setup   | [objective]       | tele-   |
+|    |                                       |    |    | and     |     viewport      | metry   |
+|    |               viewport                |    |    | live    |   [camera bar]    |         |
+|    |                                       |    |    | com-    +-------------------+         |
+|    |              [camera bar]             |    |    | mands   | charts, event log |         |
+|    +---------------------------------------+    |    +---------+-------------------+---------+
+|    | player, range strip                   |    |    | player, range strip                   |
++----+---------------------------------------+    +----+---------------------------------------+
+                                                  | status bar: time, frame, frame rate, engine|
+                                                  +--------------------------------------------+
 ```
 
 Content is left aligned. Numbers are right aligned with their unit in a fixed column.
-Below 1100 px the side panes become drawers and the viewport takes the full width. Below 720 px the rail becomes a
+Below 1100 px the panels stack under the viewport and side panes become drawers. Below 720 px the rail becomes a
 bottom bar and charts stack.
 
-## Critique of the first draft
+## Critique of the first design
 
 - The first draft had a row of stat tiles and a gradient hero on the overview. That is the default dashboard. The
   overview now opens on the live viewport with the last mission in it, and statistics are one plain table row.
@@ -85,3 +97,5 @@ bottom bar and charts stack.
   paths became neutral and dashed, and violet took the uncertainty role.
 - Capital-letter section labels and glowing panel borders, common in space interfaces, were removed. They add no
   information.
+- The first design was made for engineers. It opened with every pane, small text and no goal, so a beginner could not tell
+  what to do. The redesign kept its colours, the range strip and every tool, and changed what is shown first.

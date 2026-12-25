@@ -79,6 +79,18 @@ test("a closed side pane cannot be reached with the keyboard, an open one can", 
   await expect(closed).toHaveCount(1);
 });
 
+test("no page scrolls sideways", async ({ page }) => {
+  const run = await finishedRun(page, "guidance-comparison");
+  await page.goto(`/flight?run=${run.id}`);
+  for (const path of ["/", "/flight", "/spacecraft", "/lab/reports", "/lab/scenarios", ...["orbital-mechanics", "relative-motion", "navigation", "guidance", "docking", "uncertainty", "constraints"].map((p) => `/analysis/${p}`)]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    // Side panes and charts appear once the flight is loaded.
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});
+
 test("a chart can be enlarged", async ({ page }) => {
   const run = await finishedRun(page, "guidance-comparison");
   await page.goto(`/flight?run=${run.id}`);
@@ -239,4 +251,20 @@ test("a lesson reacts to its controls", async ({ page }) => {
   await expect(demo.getByText("Docked", { exact: true })).toBeVisible();
   await demo.getByLabel("Lateral offset").fill("0.3");
   await expect(demo.getByText("Docking failed")).toBeVisible();
+});
+
+test.describe("wrong addresses", () => {
+  // The browser itself logs the 404 as an error.
+  test.use({ problems: [] as string[] });
+  test("lead to a page with a way back", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    for (const path of ["/missions/none", "/lab/learn/none", "/analysis/none", "/nowhere"]) {
+      expect((await page.goto(path))!.status()).toBe(404);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is no page at this address");
+    }
+    await page.getByRole("link", { name: "All missions" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Six missions to a docking");
+    expect(errors).toEqual([]);
+  });
 });

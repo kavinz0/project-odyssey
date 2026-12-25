@@ -66,14 +66,14 @@ export function ViewportTools({ container, modes, className }: { container: RefO
 }
 
 /** Name and note of the hovered or selected component. */
-export function PartInfo() {
+export function PartInfo({ className = "bottom-2" }: { className?: string }) {
   const hover = useScene((s) => s.hover);
   const selection = useScene((s) => s.selection);
   const it = selection ?? hover;
   const info = it?.part ? PART_INFO[it.part] : null;
   if (!it || !info) return null;
   return (
-    <div data-ui className={cx("absolute right-2 bottom-2 z-10 w-64 rounded-sm border border-line-strong bg-bg-2 px-3 py-2", !selection && "pointer-events-none")} role="status">
+    <div data-ui className={cx("absolute right-2 z-10 w-64 rounded-sm border border-line-strong bg-bg-2 px-3 py-2", className, !selection && "pointer-events-none")} role="status">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-medium">{info.name}</p>

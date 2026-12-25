@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { LessonPage } from "@/components/learn/lesson";
 import { LESSONS } from "@/lib/lessons";
 
-export const dynamicParams = false;
 export const generateStaticParams = () => LESSONS.map((l) => ({ slug: l.slug }));
 
 type Props = { params: Promise<{ slug: string }> };

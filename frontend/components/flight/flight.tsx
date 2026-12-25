@@ -156,7 +156,7 @@ function Stage({ box, panes, flip, wide }: { box: RefObject<HTMLDivElement | nul
           <CameraBar container={box} />
         </div>
       )}
-      {rows && <PartInfo />}
+      {rows && <PartInfo className={wide ? "bottom-16" : undefined} />}
     </Viewport>
   );
 }

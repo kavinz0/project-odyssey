@@ -6,7 +6,7 @@ Read this file first when resuming.
 
 ## Current phase
 
-Phase 7, polish: phone layouts, motion, performance.
+All eight phases are finished. What is left is outside the interface work: hosting.
 
 ## Rules for this work
 
@@ -91,8 +91,8 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 - [x] 4 Flight
 - [x] 5 Explanations
 - [x] 6 Analysis, Spacecraft, Research Lab
-- [ ] 7 Polish
-- [ ] 8 Validation
+- [x] 7 Polish
+- [x] 8 Validation
 
 ## Files and components by phase
 
@@ -106,18 +106,36 @@ Sweeps of the student's choices through the real engine (110 runs) fixed the thr
 | 6 Spacecraft | `lib/craft.ts` (components, what is simulated and what is only drawn), `components/spacecraft/`, body axes and part aiming in `components/scene/` |
 | 6 Lab | `components/lab/` (overview, experiments with plans in the address, model page), `lib/model.ts`, `components/scenarios/` (three stages, start drawn to scale) |
 
+## Polish
+
+* Phone: the player row, the bars of Analysis, the progress list and the label of the target fit 390 px.
+* Without a flight, the start panel fills the page on small screens.
+* Camera changes are jumps when the system asks for reduced motion.
+* Reports show their sections and the export in Guided mode. Closed side panes cannot be reached with the keyboard.
+* No page scrolls sideways on a desktop; hidden text in a closed pane used to widen it by 12 px.
+* A wrong address shows a page with a way back.
+* The card of a spacecraft part no longer covers the camera bar. Small charts show no empty axis marks and no cut legend.
+
 ## Known issues
 
-* The older browser tests (`e2e/mission.spec.ts`, `pages.spec.ts`, `phone.spec.ts`) still use the labels from before the redesign.
-* Phone: the player row of the Flight page is wider than 390 px, and the camera bar covers the scale bar.
+* Mission progress is kept in the browser, not in the stored runs.
+* Phones and tablets were checked by emulation, not on real devices. Only Chromium was tested.
 
-## Testing results
+## Testing results, 25 December 2026
 
-* `e2e/missions.spec.ts`: 6 of 6, missions 1 to 5 flown through the interface (at the Flight commit).
-* Interface tests: 83 passed. Types and linting clean (at the Spacecraft commit).
-* Preview endpoint: 2 passed.
-* Not run yet on this branch: older browser tests, production build, complete Python tests.
+| Check | Result |
+| --- | --- |
+| Browser tests on the production build, empty database | 32 passed, 1 skipped (it needs a browser without a graphics card) |
+| The same tests drawn in software, as on GitHub | 33 passed |
+| Interface tests | 83 passed |
+| Engine tests | 144 passed |
+| API tests | 38 passed, 3 skipped (they need a PostgreSQL server) |
+| Types, lint, Python style | clean |
+| Playback, 5 s each: Flight Guided and Engineering at 1440 × 900, Flight Engineering at 1920 × 1080, navigation charts | 60 frames per second, no long tasks |
+| Screens looked at | every place in both modes on desktop, main pages on tablet and phone |
+
+Engine code did not change. The API gained one option, `POST /api/scenarios/preview?guided=true`.
 
 ## Next recommended action
 
-Phone layout of Flight, frame rate and render counts, reduced motion. Then update the older browser tests and run everything.
+Host the application, see the README, "Put it online".

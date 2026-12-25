@@ -198,7 +198,8 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
                 return Array.from({ length: b - a + 1 }, (_, i) => m.map((k) => k * 10 ** (a + i))).flat();
               }
             : undefined,
-          values: (u, v) => v.map((x) => (def.log && (u.scales.y.max ?? 1) / (u.scales.y.min ?? 1) > 101 && Math.abs(Math.log10(x) - Math.round(Math.log10(x))) > 1e-6 ? "" : tick(x))),
+          // On a log axis uPlot hands over null for lines that get no label.
+          values: (u, v: (number | null)[]) => v.map((x) => (x === null || (def.log && (u.scales.y.max ?? 1) / (u.scales.y.min ?? 1) > 101 && Math.abs(Math.log10(x) - Math.round(Math.log10(x))) > 1e-6) ? "" : tick(x))),
         },
       ],
       hooks: {
@@ -389,7 +390,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
           )}
           <span className="ml-1 font-normal text-ink-3">{def.unit}</span>
         </span>
-        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "@container -mt-2.5 basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
+        <span className={cx("flex min-w-0 items-center text-sm", legendRow ? "@container -mt-2.5 -mr-11 shrink-0 grow basis-full gap-x-2.5 overflow-hidden" : "gap-x-3")}>
           {shown.map((s) => {
             const v = full[def.series.indexOf(s) + 1]?.[at];
             return (
@@ -406,7 +407,7 @@ export function TimeChart({ def, playback, live = false, className, seek = true,
                     return next;
                   })
                 }
-                className={cx("flex h-6 items-center whitespace-nowrap text-ink-2", legendRow ? "gap-1" : "gap-1.5", hidden.has(s.key) && "opacity-40")}
+                className={cx("flex h-6 items-center whitespace-nowrap text-ink-2", legendRow ? "gap-1 @max-[19rem]:text-xs" : "gap-1.5", hidden.has(s.key) && "opacity-40")}
               >
                 <svg width="14" height="8" className={legendRow ? "w-2.5" : undefined} aria-hidden>
                   {s.points ? (
